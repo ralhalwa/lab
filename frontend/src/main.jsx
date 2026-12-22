@@ -1,10 +1,11 @@
 import WaveGrid from "./WaveGrid.jsx"
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight, ArrowDown, Menu, X, ScanLine, Braces, Orbit } from 'lucide-react'
+import { ArrowUpRight, ArrowDown, Menu, X, ScanLine } from 'lucide-react'
 import './tokens.css'
 import './styles.css'
 import './background.css'
+import LabStory from './LabStory.jsx'
 import { useSiteSettings } from './useSiteSettings.js'
 
 const Mark = () => <span className="mark" aria-hidden="true"><i/><i/><i/></span>
@@ -93,23 +94,7 @@ function Landing() {
       </div>
       <div className="hero-bottom"><span>BUILT FOR THE COMMUNITY</span><span className="bottom-line"/><a href="#about" className="scroll-link">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
     </section>
-    <section className="about wrap" id="about">
-      <div className="section-label"><span className="slash"/> THE IDEA</div>
-      <div className="about-grid">
-        <h2>BUILT FOR THE<br/><span className="gradient-text">LEARNING JOURNEY.</span></h2>
-        <p>The Lab is a concept for a dedicated student space at reboot01. The aim is simple: give students a clearer view of their learning journey, without getting in the way of the work itself.</p>
-      </div>
-      <div className="values">
-        {[
-          {Icon:ScanLine,title:'See the journey.',description:'Make learning progress easier to understand and reflect on.',theme:'teal'},
-          {Icon:Braces,title:'Keep building.',description:'Put the focus on growth, exploration and the work that matters.',theme:'violet'},
-          {Icon:Orbit,title:'Grow together.',description:'Create a space that feels connected to the reboot01 community.',theme:'pink'}
-        ].map(({Icon,title,description,theme})=><article className={'value-card '+theme} key={title}><div className="value-icon"><Icon size={31} strokeWidth={1.6}/></div><h3>{title}</h3><p>{description}</p><span className="card-corner" aria-hidden="true"/></article>)}
-      </div>
-    </section>
-    <section className="next wrap" id="next">
-      <div className="next-panel"><div><div className="section-label"><span className="slash"/> WHAT'S NEXT</div><h2>THE LAB IS<br/><span className="gradient-text">TAKING SHAPE.</span></h2><p>A space built for the reboot01 journey is taking shape. Student access and tools are coming next.</p></div><Primary onClick={()=>setAccess(true)}>Student access</Primary></div>
-    </section>
+    <LabStory onAccess={() => setAccess(true)}/>
    </main>
    <footer className="site-footer wrap"><Brand/><span>A student-space concept for reboot01.</span><a href="#top" className="text-link">Back to top <ArrowUpRight size={16}/></a></footer>
    <dialog ref={dialog} className="access-dialog" onClose={()=>setAccess(false)} onClick={e=>{if(e.target===dialog.current)setAccess(false)}}>

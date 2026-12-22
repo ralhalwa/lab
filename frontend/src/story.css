@@ -1,0 +1,57 @@
+.story { padding-block: clamp(50px,6vw,96px); }
+.story-intro,.release { display:flex; justify-content:space-between; align-items:center; gap:40px }
+.story h2,.release h2 {
+  font:400 clamp(48px,5vw,76px)/.99 Anton,var(--display);
+  display:flex; gap:.42em; letter-spacing:-.018em;
+}
+.story h2::before,.release h2::before {
+  content:""; width:.52em; margin-left:.34em;
+  transform:skew(-19deg); background:linear-gradient(var(--teal),var(--ice),#e9bcff);
+}
+.story-intro p,.release p,.print p {color:#c5cad6;line-height:1.55}
+.story-intro p {max-width:490px;font-size:clamp(16px,1.35vw,19px)}
+.prints {display:grid;grid-template-columns:repeat(3,1fr);gap:5%;margin-top:48px;align-items:start}
+.print {color:var(--ink); min-width:0}
+.print:first-child {margin-top:14%}
+.print:last-child {margin-top:26%}
+.print-index {display:flex;gap:12px;align-items:center;font:13px var(--mono);margin-bottom:9px}
+.print-index::before {content:"";flex:1;height:10px;background:linear-gradient(105deg,var(--ink),#e1f7ff 60%,var(--violet) 94%,transparent 94% 96%,var(--ink) 96% 97%,transparent 97% 98%,var(--ink) 98%);transform:skew(-18deg)}
+.print-frame {
+  padding:clamp(6px,.7vw,11px);background:var(--ink);position:relative;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 94%,10% 94%,0 81%);
+}
+.print svg {
+  display:block;width:100%;clip-path:polygon(0 0,100% 0,100% 100%,15% 100%,0 80%);
+  background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--ink) 48%,#15112b),#110e28 82%);
+}
+.print .scene {transition:transform .55s ease;transform-origin:center}
+.print:hover .scene {transform:scale(1.055) translateY(-4px)}
+.print .lit {filter:drop-shadow(0 0 6px currentColor)}
+.print h3 {font:400 clamp(26px,2.55vw,43px)/1.1 Anton,var(--display);color:white;text-transform:uppercase;margin:18px 0 10px}
+.print p {max-width:36ch;font-size:clamp(15px,1.15vw,17px)}
+.release {border-top:1px solid #ffffff26;padding:80px 6% 92px 0}
+.release p {margin-top:20px;max-width:36ch;font-size:18px}
+.pass {
+  position:relative;isolation:isolate;background:none;border:none;text-align:left;color:#111126;
+  width:min(40vw,470px);padding:1.4em 1.8em;transform:rotate(-7deg);transition:transform .35s;
+  font:clamp(11px,1vw,15px)/1.3 var(--mono);letter-spacing:.075em;
+}
+.pass::before {
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;
+  background:linear-gradient(120deg,#8bfadd,#e0f6ff 24%,#b4b3ff 44%,#f6d3ff 57%,#88f1ea 79%,#c5a1ff);
+  mask:radial-gradient(circle at left,transparent 4%,black 4.3%) left/51% 100% no-repeat,
+       radial-gradient(circle at right,transparent 4%,black 4.3%) right/51% 100% no-repeat;
+}
+.pass strong {display:block;font:400 clamp(28px,3.2vw,49px)/1 Anton,var(--display);letter-spacing:-.02em;margin:.33em 0}
+.pass i {position:absolute;right:6%;top:6%;height:88%;width:13%;border-left:2px dashed #11112680}
+.pass i::before {content:"";position:absolute;inset:8% 0 8% 28%;background:repeating-linear-gradient(#191728 0 1px,transparent 1px 4px,#191728 4px 7px,transparent 7px 9px,#191728 9px 11px,transparent 11px 14px)}
+.pass:hover,.pass:focus-visible {transform:rotate(-2deg) translateY(-6px)}
+@media(max-width:760px){
+  .story-intro,.release {flex-direction:column;align-items:start;gap:22px}
+  .prints {display:flex;flex-direction:column;gap:44px}
+  .print,.print:first-child,.print:last-child {width:min(90%,400px);margin:0}
+  .print:nth-child(2) {align-self:flex-end}
+  .release {padding:48px 0 72px;gap:48px}
+  .pass {align-self:center;width:min(96%,410px);font-size:clamp(10px,2.6vw,14px)}
+  .pass strong {font-size:clamp(25px,8vw,42px)}
+}

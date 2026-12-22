@@ -86,3 +86,13 @@ The CSS tokens, style specification and component examples establish a candidate
 ## Implementation
 
 The background settings are now supplied by the Go API and persisted in SQLite. Earlier Figma imports and screenshots represent v0.1 and are historical references only.
+
+## Illustrated sections
+
+The landing page uses `frontend/src/LabStory.jsx` and `frontend/src/story.css` for The Idea and What’s Next.
+
+- Pair a full-height mint-to-lilac slash with a short, stacked Anton heading. Keep the explanation in Space Grotesk and leave the background visible between elements.
+- Give each idea a scene from student life. The mint horizon represents progress, the violet terminal represents practice, and the pink pixel characters represent peer learning. Draw new scenes in a 400 × 300 SVG viewBox. Keep important details clear of the clipped lower-left corner.
+- Repeat the angled frame, thin scanlines, small stars and DM Mono edition number. Set the caption below the artwork. Stagger the prints vertically on wide screens and alternate their alignment on phones. Keep the reading order stable.
+- Reserve the tilted iridescent pass for student access. Show availability directly on the pass. Its decorative barcode carries no student data. Keep the status readable without hovering and open the access dialog with a native button.
+- Motion is optional. The global reduced-motion rules disable the artwork zoom and ticket tilt transition.
