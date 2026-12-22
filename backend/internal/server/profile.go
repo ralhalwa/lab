@@ -13,7 +13,9 @@ query GetUserForTaskflow($login: String!) {
  user(where: { login: { _eq: $login } }, limit: 1) {
    email firstName lastName login
  }
- myModuleEvents: event_user(
+` + cohortFields + `}`
+
+const cohortFields = ` myModuleEvents: event_user(
    where: {
      userLogin: { _eq: $login }
      event: { path: { _eq: "/bahrain/bh-module" } }
@@ -25,7 +27,7 @@ query GetUserForTaskflow($login: String!) {
    distinct_on: eventId
    order_by: [{ eventId: asc }]
  ) { eventId }
-}`
+`
 
 const detailsQuery = `
 query ProfileDetails($login: String!) {

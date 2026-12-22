@@ -34,6 +34,12 @@ func TestStudentAccess(t *testing.T) {
 			Variables map[string]any
 		}
 		json.NewDecoder(r.Body).Decode(&q)
+		if q.Query == studentCardQuery {
+			if q.Variables["login"] != "learner" {
+				t.Fatal("unexpected card lookup")
+			}
+			return upstream(200, `{"data":{"user":[{"id":2,"login":"learner","firstName":"Test","attrs":{"gender":"female","private":"hidden"}}],"myModuleEvents":[{"eventId":2}],"allModuleCohortEvents":[{"eventId":1},{"eventId":2}]}}`)
+		}
 		if q.Query == searchStudents {
 			if q.Variables["pattern"] != "%learner@%" {
 				t.Fatal("wrong search")
@@ -82,6 +88,9 @@ func TestStudentAccess(t *testing.T) {
 		if action == "search-students" && want == 200 && !strings.Contains(w.Body.String(), `"login":"learner"`) {
 			t.Fatal("no suggestions")
 		}
+		if action == "student-card" && want == 200 && strings.TrimSpace(w.Body.String()) != `{"cohort":2,"firstName":"Test","gender":"female","lastName":""}` {
+			t.Fatal("unexpected card fields")
+		}
 		if action == "login" && want == 200 {
 			if strings.Contains(w.Body.String(), `"isAdmin":true`) != (key == "staff") {
 				t.Fatal("wrong admin flag")
@@ -112,6 +121,9 @@ func TestStudentAccess(t *testing.T) {
 	call("add-student", first, admin, 201)
 	call("add-student", first, admin, 409)
 	student := call("login", "learner", nil, 200)
+	call("student-card", "learner", student, 403)
+	call("student-card", "second", admin, 404)
+	call("student-card", "learner", admin, 200)
 	call("students", "", student, 403)
 	call("search-students", "learner@", student, 403)
 	call("add-student", second, student, 403)

@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react'
+import Portrait from './Portrait.jsx'
 import {useAuth} from './auth.jsx'
 import {fetchRebootAvatar, getCachedRebootAvatar} from './lib/rebootAvatars.ts'
 import {Plus, X, Search, RotateCw} from 'lucide-react'
@@ -58,8 +59,35 @@ function Match({student,onClick,remove,disabled,label}) {
   </button>
 }
 
+function StudentCard({login,onClose}) {
+  const dialog = useRef(null)
+  const [photo,setPhoto] = useState(()=>getCachedRebootAvatar(login))
+  const [card,setCard] = useState(null)
+  useEffect(()=>{
+    dialog.current.showModal()
+    const controller = new AbortController()
+    const {signal} = controller
+    fetchRebootAvatar(login).then(url=>{if (!signal.aborted) setPhoto(url)})
+    request('student-card',{identifier:login},signal)
+      .then(data=>{if (!signal.aborted) setCard(data)})
+      .catch(()=>{if (!signal.aborted) setCard(false)})
+    return ()=>controller.abort()
+  },[login])
+
+  return <dialog className="student-identity" ref={dialog} aria-label={'Identity of @'+login}
+    onClose={onClose} onClick={e=>{if (e.target===dialog.current) dialog.current.close()}}>
+    <div>
+      <button className="login-close" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button>
+      <Portrait user={{login,firstName:card?.firstName,lastName:card?.lastName}}
+        photo={photo} gender={card?.gender} cohort={card?.cohort} pending={card===null}/>
+      {card===false && <p role="status">Couldn’t load student details. Close and try again.</p>}
+    </div>
+  </dialog>
+}
+
 export default function StudentAccess() {
   const dialog = useRef(null)
+  const [activeLogin,setActiveLogin] = useState(null)
   const [success,setSuccess] = useState('')
   const [input,setInput] = useState('')
   const [matches,setMatches] = useState([])
@@ -188,10 +216,14 @@ export default function StudentAccess() {
       {names && !names.length && <p>Add your first student to get started.</p>}
       {names?.length > 0 && !visible.length && <p>No matching students. Try another username.</p>}
     </div>
+    {activeLogin && <StudentCard key={activeLogin} login={activeLogin} onClose={()=>setActiveLogin(null)}/>}
     {visible && <ul className="student-grid" aria-label="Students">
       {visible.map(login=><li key={login}>
         <div className="poster-body student-pass">
-          <StudentAvatar login={login}/>
+          <button className="pass-photo" aria-haspopup="dialog" aria-label={'View identity of @'+login}
+            onClick={()=>setActiveLogin(login)}>
+            <StudentAvatar login={login}/>
+          </button>
           <div className="pass-label">
             <span className="poster-tab">Student</span>
             <strong><span>@</span>{login}</strong>

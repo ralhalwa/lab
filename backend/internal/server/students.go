@@ -35,6 +35,10 @@ func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql
 			w.WriteHeader(400)
 			return
 		}
+		if action == "student-card" {
+			api.studentCard(w, r, db, s, input.Identifier)
+			return
+		}
 		query := searchStudents
 		vars := map[string]any{}
 		if action == "search-students" {
@@ -143,4 +147,48 @@ func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(names)
+}
+
+const studentCardQuery = `query StudentCard($login:String!){
+ user(where:{login:{_eq:$login}},limit:1){id login firstName lastName attrs}
+` + cohortFields + `}`
+
+func (api reboot) studentCard(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, login string) {
+	var id int
+	err := db.QueryRowContext(r.Context(), "SELECT reboot_id FROM students WHERE login = ?", login).Scan(&id)
+	if err == sql.ErrNoRows {
+		w.WriteHeader(404)
+		return
+	}
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	var data struct {
+		User []struct {
+			ID                         int
+			Login, FirstName, LastName string
+			Attrs                      map[string]any
+		}
+		MyModuleEvents, AllModuleCohortEvents []moduleEvent
+	}
+	err = api.graphqlRequest(r.Context(), s.Token, studentCardQuery, map[string]any{"login": login}, &data)
+	if err == invalidToken {
+		w.WriteHeader(401)
+		return
+	}
+	if err != nil {
+		w.WriteHeader(502)
+		return
+	}
+	if len(data.User) != 1 || data.User[0].ID != id || data.User[0].Login != login {
+		w.WriteHeader(404)
+		return
+	}
+	u := data.User[0]
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"firstName": u.FirstName, "lastName": u.LastName, "gender": gender(u.Attrs),
+		"cohort": cohort(data.MyModuleEvents, data.AllModuleCohortEvents),
+	})
 }
