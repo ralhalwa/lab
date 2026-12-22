@@ -12,8 +12,11 @@
   margin:5vw -2vw 7vw;transform:rotate(-3deg);color:#0c101a;background:var(--gradient);
   overflow:hidden;box-shadow:0 8px 50px #9263ed24;
 }
-.journey-strip div {width:max-content;white-space:nowrap;text-transform:uppercase;font:400 clamp(36px,5.3vw,94px)/1.45 Anton,var(--display)}
+.journey-strip div {display:flex;width:max-content;white-space:nowrap;text-transform:uppercase;font:400 clamp(36px,5.3vw,94px)/1.45 Anton,var(--display)}
+.journey-strip span {padding-right:.25em}
 .journey-strip em {color:transparent;-webkit-text-stroke:1.5px #111323}
+/* Advance one of the six identical phrases per loop. */
+@keyframes journey-scroll {to {transform:translateX(calc(-100% / 6))}}
 .landing .release {border:none;padding-block:clamp(48px,6vw,102px) clamp(88px,11vw,175px)}
 .landing .pass::before {background:linear-gradient(115deg,#78ffdc99,#b6dfff88,#daa3ff88),url('./ticket-foil.svg') center/cover,linear-gradient(120deg,#8bfadd,#e0f6ff 24%,#b4b3ff 44%,#f6d3ff 57%,#88f1ea 79%,#c5a1ff)}
 .landing .pass {filter:drop-shadow(0 10px 40px #b28eff38)}
@@ -23,6 +26,7 @@
   .landing .release {padding-inline:0}
 }
 @media(prefers-reduced-motion:no-preference){
+  .landing[data-background-motion=on] .journey-strip div {animation:journey-scroll 12s linear infinite}
   .landing .hero-image {animation:photo-rise .9s cubic-bezier(.18,.8,.22,1) backwards;translate:0 calc(var(--travel,0)*66px)}
   /* Ease pointer movement separately from scroll-driven transforms. */
   .landing .hero-image img {translate:calc(var(--mx,0)*-14px) calc(var(--my,0)*-9px)}
