@@ -18,7 +18,36 @@ function Secondary({children,onClick,href}) {
   return href ? <a href={href} className="button button-secondary">{body}</a> : <button className="button button-secondary" onClick={onClick}>{body}</button>
 }
 
+function LabTicker() {
+  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setPaused(preference.matches)
+    preference.addEventListener('change', onChange)
+    return () => preference.removeEventListener('change', onChange)
+  }, [])
+  return (
+    <button type="button" className="lab-ticker"
+      aria-label={paused ? 'Resume Enter the Lab banner' : 'Pause Enter the Lab banner'}
+      data-paused={paused} onClick={() => setPaused(!paused)}>
+      <span className="ticker-track" aria-hidden="true">
+        {Array.from({ length: 16 }, (_, i) => (
+          <span key={i}>ENTER THE LAB</span>
+        ))}
+      </span>
+    </button>
+  )
+}
+
+const sections = [['#top', 'Home'], ['#about', 'About the Lab'], ['#next', 'What’s next']]
+
 function Landing() {
+ const [active, setActive] = useState(location.hash || '#top')
+ useEffect(() => {
+   const update = () => setActive(location.hash || '#top')
+   window.addEventListener('hashchange', update)
+   return () => window.removeEventListener('hashchange', update)
+ }, [])
  const settings=useSiteSettings()
  const [access,setAccess]=useState(false)
  const [mobile,setMobile]=useState(false)
@@ -34,29 +63,35 @@ function Landing() {
        <i/><i/><i/><i/><i/><i/>
      </div>
    </div>
-   <header className="site-header wrap">
+   <LabTicker/>
+   <header className="site-header wrap" onKeyDown={event => {
+     if (event.key === 'Escape') setMobile(false)
+   }} onClick={event => {
+     if (event.target.closest('a, .button-secondary')) setMobile(false)
+   }}>
      <Brand/>
      <nav className={'navigation '+(mobile?'navigation-open':'')} aria-label="Main navigation">
-       <a href="#about" onClick={()=>setMobile(false)}>About the Lab</a>
-       <a href="#next" onClick={()=>setMobile(false)}>What's next</a>
+       {sections.map(([href, label]) => (
+         <a key={href} href={href} aria-current={active === href ? 'location' : undefined}>{label}</a>
+       ))}
      </nav>
      <div className="header-actions"><Secondary onClick={()=>setAccess(true)}>Student access</Secondary><button className="mobile-toggle" aria-label={mobile?'Close menu':'Open menu'} aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div>
    </header>
    <main>
     <section className="hero wrap" aria-labelledby="hero-heading">
       <div className="hero-stage">
-        <div className="hero-image" aria-hidden="true"><img src="/images/community-cutout.png" alt="" /></div>
-        <div className="hero-fade" aria-hidden="true"/>
         <div className="hero-copy">
-          <div className="eyebrow"><span className="live-dot"/> A REBOOT01 STUDENT SPACE</div>
-          <h1 id="hero-heading">MAKE<br/>PROGRESS<br/><span className="gradient-text">VISIBLE.</span></h1>
-          <p>A space for the way you learn, grow, and push forward. Built around the reboot01 student journey.</p>
-          <div className="hero-buttons"><Primary href="#about">Explore the Lab</Primary><a href="#next" className="text-link">What's next <ArrowDown size={16}/></a></div>
+          <div className="eyebrow"><span className="live-dot"/> REBOOT01 STUDENT SPACE</div>
+          <h1 id="hero-heading"><span>MAKE</span> <span>PROGRESS</span> <span>VISIBLE.</span></h1>
+          <Primary href="#about">Explore the Lab</Primary>
         </div>
-        <div className="image-caption"><span className="corner-line"/> BUILT FOR THE COMMUNITY</div>
-        <div className="hero-corner" aria-hidden="true"/>
+        <div className="hero-image"><img src="/images/community-cutout.png" alt="Four members of the reboot01 community" /></div>
+        <div className="hero-motto">
+          <div className="eyebrow"><span className="corner-line"/> THE LAB</div>
+          <p><span>YOUR</span> <span>JOURNEY.</span> <span>YOUR PACE.</span></p>
+        </div>
       </div>
-      <div className="hero-bottom"><span>YOUR JOURNEY. YOUR PACE.</span><span className="bottom-line"/><a href="#about" className="scroll-link">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
+      <div className="hero-bottom"><span>BUILT FOR THE COMMUNITY</span><span className="bottom-line"/><a href="#about" className="scroll-link">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
     </section>
     <section className="about wrap" id="about">
       <div className="section-label"><span className="slash"/> THE IDEA</div>

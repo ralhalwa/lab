@@ -28,18 +28,6 @@
   0%, 100% { transform: translate3d(-0.7%, -0.45%, 0) scale(1.012); }
   50%      { transform: translate3d(0.8%, 0.48%, 0) scale(1.035); }
 }
-/* Keep the existing hero composition but reveal the common page background. */
-.site .hero-stage { background: rgba(9,10,14,.09); }
-.site .hero-fade {
-  background: linear-gradient(90deg,rgba(9,10,14,.42) 0%,rgba(9,10,14,.26) 33%,transparent 59%),
-              linear-gradient(0deg,rgba(9,10,14,.76) 0%,transparent 27%);
-}
-@media (max-width:760px) {
-  .site .hero-fade {
-    background: linear-gradient(180deg,rgba(9,10,14,.18) 0%,rgba(9,10,14,.07) 45%,transparent 63%,rgba(9,10,14,.84) 100%);
-  }
-}
-
 /* Independent pools of light skim the edges of the wireframe. */
 .lab-glow {
   position: absolute;
