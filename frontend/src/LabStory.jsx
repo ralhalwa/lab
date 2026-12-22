@@ -116,7 +116,7 @@ const LabTV = React.memo(function LabTV() {
       <div className="show-copy">
         <h2 id="idea-title">Inside the Lab</h2>
         <div aria-live="polite" aria-atomic="true">
-          <div className="show-info">
+          <div className="show-info" key={index}>
             <h3>{title}<br/><span>{accent}</span></h3>
             <p>{copy}</p>
           </div>
@@ -129,8 +129,8 @@ const LabTV = React.memo(function LabTV() {
               <div className="signal">
                 <svg viewBox="0 0 400 300" aria-hidden="true">
                   {stars}
-                  {channels.map(({label,Artwork},i)=>
-                    <g key={label} display={index===i?'inline':'none'}><Artwork/></g>
+                  {channels.map(({label,Artwork,color},i)=>
+                    <g key={label} className="tv-scene" data-active={index===i} color={color}><Artwork/></g>
                   )}
                   <rect width="400" height="300" fill="url(#scanlines)"/>
                   <path fill="white" className="lit" d="M48 46l3 15 14 3-14 3-3 15-3-15-14-3 14-3ZM356 202l3 11 10 2-10 2-3 11-3-11-10-2 10-2Z"/>
