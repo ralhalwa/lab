@@ -1,0 +1,69 @@
+.landing {overflow-x:clip}
+.page-trace {position:fixed;inset:0 0 auto;height:3px;transform:scaleX(0);transform-origin:left;background:var(--gradient);z-index:25;pointer-events:none}
+.landing .hero-image img {height:auto}
+.hero-orbit {
+  position:absolute;z-index:-2;pointer-events:none;top:44%;left:50%;width:81%;
+  transform:translate(-50%,-50%);background:radial-gradient(ellipse closest-side,#6cddff30,#685ae522 60%,transparent);
+}
+.hero-orbit svg {display:block;width:100%;overflow:visible}
+.orbit-lights {filter:drop-shadow(0 0 7px #adfff9)}
+.landing .story,.landing .release {scroll-margin-top:72px}
+.journey-strip {
+  margin:5vw -2vw 7vw;transform:rotate(-3deg);color:#0c101a;background:var(--gradient);
+  overflow:hidden;box-shadow:0 8px 50px #9263ed24;
+}
+.journey-strip div {width:max-content;white-space:nowrap;text-transform:uppercase;font:400 clamp(36px,5.3vw,94px)/1.45 Anton,var(--display)}
+.journey-strip em {color:transparent;-webkit-text-stroke:1.5px #111323}
+.landing .release {border:none;padding-block:clamp(48px,6vw,102px) clamp(88px,11vw,175px)}
+.landing .pass::before {background:linear-gradient(115deg,#78ffdc99,#b6dfff88,#daa3ff88),url('./ticket-foil.svg') center/cover,linear-gradient(120deg,#8bfadd,#e0f6ff 24%,#b4b3ff 44%,#f6d3ff 57%,#88f1ea 79%,#c5a1ff)}
+.landing .pass {filter:drop-shadow(0 10px 40px #b28eff38)}
+@media(max-width:760px){
+  .hero-orbit {width:124%;top:72%}
+  .journey-strip {margin-block:12vw}
+  .landing .release {padding-inline:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .landing .hero-image {animation:photo-rise .9s cubic-bezier(.18,.8,.22,1) backwards;translate:0 calc(var(--travel,0)*66px)}
+  /* Ease pointer movement separately from scroll-driven transforms. */
+  .landing .hero-image img {translate:calc(var(--mx,0)*-14px) calc(var(--my,0)*-9px)}
+  .landing .hero-image img,.hero-orbit svg {transition:translate .48s cubic-bezier(.22,1,.36,1)}
+  .hero-stage:hover :is(.hero-image img,.hero-orbit svg) {transition-duration:.24s}
+  .landing .hero-stage :is(h1,p) span {animation:headline-in .72s cubic-bezier(.2,.8,.17,1) .09s backwards}
+  .landing .hero-stage :is(h1,p) span:nth-child(2) {animation-delay:.19s}
+  .landing .hero-stage :is(h1,p) span:nth-child(3) {animation-delay:.29s}
+  .hero-orbit {animation:orbit-enter 1.2s ease-out backwards}
+  .hero-orbit svg {translate:calc(var(--mx,0)*38px) calc(var(--my,0)*26px);transform:rotate(calc(var(--travel,0)*-24deg))}
+  .landing[data-background-motion=on] .orbit-lights {animation:orbit-breathe 4s ease-in-out infinite alternate}
+  .landing .hero-motto {translate:calc(var(--travel,0)*-8vw) 0}
+  .landing .hero-copy {translate:calc(var(--travel,0)*8vw) 0}
+  .landing .scroll-link svg {animation:drop-cue 1.8s ease-in-out infinite}
+  .landing .pass:hover {transform:perspective(720px) rotate(-2deg) rotateX(calc(var(--my,0)*-22deg)) rotateY(calc(var(--mx,0)*26deg)) scale(1.05)}
+  .arrived.release > div {animation:headline-in .8s cubic-bezier(.18,.82,.25,1) backwards}
+  .arrived.release .pass {animation:print-pop .8s cubic-bezier(.21,1.19,.35,1) backwards}
+  .arrived.release .pass {--tilt:17deg;animation-delay:.16s}
+  .landing[data-background-motion=on] .broadcast .road-dashes {animation:road-flow .9s linear infinite}
+  .landing[data-background-motion=on] .broadcast .pixel-heart {transform-box:fill-box;transform-origin:center;animation:pixel-beat 1.6s infinite}
+  .landing .pass:hover::before {background-size:180% 100%,cover,180% 100%;animation:pass-shine 4s ease-in-out infinite alternate}
+  .landing .hero-copy .button svg {transition:transform .3s}
+  .landing .hero-copy .button:hover svg {transform:translate(3px,-3px)}
+  .landing .access-dialog[open] {animation:print-pop .44s cubic-bezier(.2,1,.35,1) backwards}
+}
+@keyframes headline-in {from{opacity:0;transform:translateY(38px) skewY(4deg);clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+@keyframes photo-rise {from{opacity:0;transform:translateY(45px) scale(.93)}}
+@keyframes orbit-enter {from{opacity:0;scale:.76;rotate:-12deg;transform-origin:0 0}to{transform-origin:0 0}}
+@keyframes orbit-breathe {to{transform:rotate(5deg);opacity:.6}}
+@keyframes drop-cue {50%{transform:translateY(5px)}}
+@keyframes print-pop {from{opacity:0;translate:0 65px;scale:.8;rotate:var(--tilt,-9deg)}}
+
+@media(prefers-reduced-motion:reduce){
+  .landing *,.landing *::before,.landing *::after {animation:none!important;transition:none!important}
+  html:has(.landing){scroll-behavior:auto}
+}
+.lab-spark {
+  position:absolute;width:13px;height:13px;margin:-6px;z-index:5;
+  pointer-events:none;background:currentColor;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+}
+@keyframes road-flow {to{stroke-dashoffset:-28}}
+@keyframes pixel-beat {0%,35%,100%{scale:1}12%,26%{scale:1.18}19%{scale:1.04}}
+@keyframes pass-shine {to{background-position:100% 50%,center,100% 50%}}

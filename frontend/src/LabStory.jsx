@@ -1,4 +1,6 @@
-import React from 'react'
+import React, {useEffect, useRef, useState} from 'react'
+import {ChevronUp, ChevronDown} from 'lucide-react'
+import {resetPointer,trackPointer} from './LandingMotion.jsx'
 import './story.css'
 
 function Horizon() {
@@ -11,7 +13,7 @@ function Horizon() {
     </g>
     <path d="M196 188 Q241 196 191 210 T202 245 T143 327" stroke="currentColor" strokeWidth="12" fill="none" className="lit"/>
     <path d="M195 188 Q241 196 191 210 C123 229 216 221 236 251 Q256 274 196 320H32 Q76 278 172 258 C285 232 72 236 187 208 Q236 196 195 188" fill="url(#skyline)" />
-    <path d="M195 188 Q241 196 191 210 C97 231 275 227 206 266 L128 310" stroke="#fff" strokeDasharray="8 6" strokeWidth="2" fill="none"/>
+    <path d="M195 188 Q241 196 191 210 C97 231 275 227 206 266 L128 310" stroke="#fff" className="road-dashes" strokeDasharray="8 6" strokeWidth="2" fill="none"/>
   </>
 }
 
@@ -26,7 +28,7 @@ function Terminal() {
     <rect x="89" y="63" width="179" height="141" rx="15" fill="#45397b"/>
     <rect x="96" y="69" width="165" height="127" rx="23" fill="#110e29" stroke="#a696dc" strokeWidth="3"/>
     <g stroke="#8fffea" strokeWidth="9" fill="none" className="lit">
-      <path d="M150 114L128 133 150 152M206 114L228 133 206 152M187 101L167 165"/>
+      <path className="terminal-glyph" pathLength="1" d="M150 114L128 133 150 152M206 114L228 133 206 152M187 101L167 165"/>
     </g>
     <circle cx="102" cy="222" r="5" fill="#57ffcc"/>
     <path d="M181 220H255" stroke="#211845" strokeWidth="6"/>
@@ -46,33 +48,121 @@ function Peers() {
       <g key={i} transform={transform} fill={i?'#9afaff':'#fff0fa'} stroke="#251634" strokeWidth="12" paintOrder="stroke">
         <path d={rows.map((row,y)=>[...row].map((bit,x)=>bit==='1'?`M${x*13} ${y*13}h13v13h-13Z`:'').join('')).join('')}/>
       </g>)}
-    <path d="M157 64h10V54h20v10h10V54h20v10h10v20h-10v10h-10v10h-10v10h-10v-10h-10V94h-10V84h-10Z" fill="#fff3d3" stroke="#852361" strokeWidth="4" className="lit"/>
+    <path className="pixel-heart lit" d="M157 64h10V54h20v10h10V54h20v10h10v20h-10v10h-10v10h-10v10h-10v-10h-10V94h-10V84h-10Z" fill="#fff3d3" stroke="#852361" strokeWidth="4"/>
   </>
 }
 
-const prints = [
-  ['01','See the journey.', 'Look back at the projects you’ve finished and the skills you picked up along the way.', '#70f5da', Horizon],
-  ['02','Keep building.', 'Take the bug that stumped you yesterday and try a different fix today.', '#b49aff', Terminal],
-  ['03','Grow together.', 'Compare solutions with a peer. Sometimes one question changes how you see your code.', '#ff94ce', Peers],
+const channels = [
+  {label:'Project map', title:'See the', accent:'journey.', color:'#70f5da', Artwork:React.memo(Horizon),
+    copy:'Follow the stars across your project map. Finished projects glow. Pick a star to see when you earned it.'},
+  {label:'XP history', title:'Keep', accent:'building.', color:'#b49aff', Artwork:React.memo(Terminal),
+    copy:'Trace your XP curve back to the projects behind each jump. Check your level and see what’s in audit.'},
+  {label:'Your labs', title:'Grow', accent:'together.', color:'#ff94ce', Artwork:React.memo(Peers),
+    copy:'Open your lab ticket to find your teammates. Search by username and see who’s building alongside you.'},
 ]
 
-function Print({print: [number,title,caption,color,Artwork]}) {
-  return <article className="print" style={{'--ink':color}}>
-    <div className="print-index" aria-hidden="true">LAB / {number}</div>
-    <div className="print-frame">
-      <svg viewBox="0 0 400 300" aria-hidden="true">
-        {Array.from({length:78},(_,i)=><circle key={i} cx={(i*127)%400} cy={(i*i*13+37)%300} r={i%9===0?1.9:.8} fill="white" opacity=".7"/>)}
-        <g className="scene"><Artwork/></g>
-        <rect width="400" height="300" fill="url(#scanlines)"/>
-        <path fill="white" className="lit" d="M48 46l3 15 14 3-14 3-3 15-3-15-14-3 14-3ZM356 202l3 11 10 2-10 2-3 11-3-11-10-2 10-2Z"/>
-      </svg>
-    </div>
-    <h3>{title}</h3>
-    <p>{caption}</p>
-  </article>
-}
+const stars = Array.from({length:78},(_,i)=><circle key={i} cx={(i*127)%400} cy={(i*i*13+37)%300} r={i%9===0?1.9:.8} fill="white" opacity=".7"/>)
 
-export default function LabStory({onAccess}) {
+const LabTV = React.memo(function LabTV() {
+  const section = useRef(null)
+  const stage = useRef(null)
+  const [index,setIndex] = useState(0)
+  const {title,accent,copy,color} = channels[index]
+
+  // Only the extra height of the sticky section drives tuning. Short screens
+  // and reduced-motion layouts have no extra height and use the buttons.
+  const range = useRef({start:0,travel:0})
+  const current = useRef(0)
+  useEffect(()=>{
+    function sync(){
+      const {start,travel} = range.current
+      if(travel<=1) return
+      const position = (window.scrollY-start)/travel
+      const next = Math.max(0,Math.min(channels.length-1,Math.floor(position*channels.length)))
+      if(next!==current.current) {
+        current.current = next
+        setIndex(next)
+      }
+    }
+    function measure(){
+      const rect = section.current.getBoundingClientRect()
+      range.current = {
+        start:window.scrollY+rect.top-parseFloat(getComputedStyle(section.current).scrollMarginTop),
+        travel:rect.height-stage.current.offsetHeight
+      }
+      sync()
+    }
+    const resize = new ResizeObserver(measure)
+    resize.observe(section.current)
+    resize.observe(stage.current)
+    resize.observe(section.current.closest('.landing'))
+    window.addEventListener('scroll',sync,{passive:true})
+    measure()
+    return ()=>{
+      resize.disconnect()
+      window.removeEventListener('scroll',sync)
+    }
+  },[])
+
+  function tune(next){
+    const target = (next+channels.length)%channels.length
+    const {start,travel} = range.current
+    if(travel>1) window.scrollTo({top:start+travel*(target+.5)/channels.length,behavior:'instant'})
+    current.current = target
+    setIndex(target)
+  }
+  return <section className="story wrap" id="about" aria-labelledby="idea-title" ref={section}>
+    <div className="broadcast" ref={stage} style={{'--ink':color}}>
+      <div className="show-copy">
+        <h2 id="idea-title">Inside the Lab</h2>
+        <div aria-live="polite" aria-atomic="true">
+          <div className="show-info">
+            <h3>{title}<br/><span>{accent}</span></h3>
+            <p>{copy}</p>
+          </div>
+        </div>
+      </div>
+      <div className="television" onPointerMove={trackPointer} onPointerLeave={resetPointer}>
+        <div className="tv-case">
+          <div className="tv-rim">
+            <div className="tv-screen">
+              <div className="signal">
+                <svg viewBox="0 0 400 300" aria-hidden="true">
+                  {stars}
+                  {channels.map(({label,Artwork},i)=>
+                    <g key={label} display={index===i?'inline':'none'}><Artwork/></g>
+                  )}
+                  <rect width="400" height="300" fill="url(#scanlines)"/>
+                  <path fill="white" className="lit" d="M48 46l3 15 14 3-14 3-3 15-3-15-14-3 14-3ZM356 202l3 11 10 2-10 2-3 11-3-11-10-2 10-2Z"/>
+                </svg>
+              </div>
+              <span className="channel-no">CH 0{index+1}</span>
+            </div>
+          </div>
+          <div className="tv-panel">
+            <span className="tv-badge" aria-hidden="true">THE LAB<span>.</span></span>
+            <button className="dial" aria-label="Next channel" onClick={()=>tune(index+1)}>
+              <span style={{transform:'rotate('+(index*70-40)+'deg)'}}/>
+            </button>
+            <div className="tv-keys">
+              <button aria-label="Channel up" onClick={()=>tune(index+1)}><ChevronUp/></button>
+              <button aria-label="Channel down" onClick={()=>tune(index-1)}><ChevronDown/></button>
+            </div>
+            <div className="tv-vents"/>
+            <span className="tv-light"/>
+          </div>
+        </div>
+      </div>
+      <div className="channel-selector" role="group" aria-label="Choose a channel">
+        {channels.map(({label},i)=><button key={label} aria-pressed={i===index} onClick={()=>tune(i)}>
+          <span>0{i+1}</span>{label}
+        </button>)}
+      </div>
+    </div>
+  </section>
+})
+
+export default function LabStory({onAccess,signedIn}) {
   return <>
     <svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}>
       <defs>
@@ -82,18 +172,15 @@ export default function LabStory({onAccess}) {
         <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4" stroke="#010217" opacity=".32"/></pattern>
       </defs>
     </svg>
-    <section className="story wrap" id="about" aria-labelledby="idea-title">
-      <div className="story-intro">
-        <h2 id="idea-title">THE<br/>IDEA</h2>
-        <p>At reboot01, a lot happens between your first commit and a passing audit. The Lab is a student space we’re building to help you see that progress.</p>
-      </div>
-      <div className="prints">{prints.map(print=><Print key={print[0]} print={print}/>)}</div>
-    </section>
+    <LabTV/>
+    <div className="journey-strip" aria-hidden="true">
+      <div>{Array.from({length:6},(_,i)=><span key={i}>Code ✦ <em>Build</em> ✦ Repeat ✦ </span>)}</div>
+    </div>
     <section className="release wrap" id="next" aria-labelledby="release-title">
-      <div><h2 id="release-title">WHAT’S<br/>NEXT</h2>
-      <p>Sign in with Reboot01 to view your profile. Progress tracking is coming next.</p></div>
-      <button className="pass" onClick={onAccess}>
-        <span>THE LAB / REBOOT01</span><strong>STUDENT ACCESS ↗</strong><span>SIGN IN</span>
+      <div><h2 id="release-title">ENTER<br/>THE LAB.</h2>
+      <p>{signedIn?'Open your profile to pick up where you left off.':'Sign in with your reboot01 account. If you need access, ask your lab admin.'}</p></div>
+      <button className="pass" onPointerMove={trackPointer} onPointerLeave={resetPointer} onClick={onAccess}>
+        <span>THE LAB / REBOOT01</span><strong>{signedIn?'MY SPACE':'STUDENT ACCESS'} ↗</strong><span>{signedIn?'OPEN PROFILE':'SIGN IN'}</span>
         <i aria-hidden="true"/>
       </button>
     </section>

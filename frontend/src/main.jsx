@@ -8,6 +8,7 @@ import './tokens.css'
 import './styles.css'
 import './background.css'
 import LabStory from './LabStory.jsx'
+import {Orbit, useLandingMotion, moveHero, resetPointer} from './LandingMotion.jsx'
 import { useSiteSettings } from './useSiteSettings.js'
 
 const Mark = () => <span className="mark" aria-hidden="true"><i/><i/><i/></span>
@@ -42,7 +43,7 @@ function LabTicker() {
   )
 }
 
-const sections = [['#top', 'Home'], ['#about', 'About the Lab'], ['#next', 'What’s next']]
+const sections = [['#top', 'Home'], ['#about', 'About the Lab'], ['#next', 'Get access']]
 
 function LoginPage({close}) {
   const {login} = useAuth()
@@ -107,6 +108,8 @@ function App() {
 function Landing({active}) {
  const {isAuthenticated,isLoading} = useAuth()
  const settings=useSiteSettings()
+ const landing=useRef(null)
+ const currentSection=useLandingMotion(landing)
  const [loginKey,setLoginKey]=useState(0)
  const [mobile,setMobile]=useState(false)
  const dialog=useRef(null)
@@ -118,8 +121,9 @@ function Landing({active}) {
    else if (!isLoading && isAuthenticated) location.replace('#app')
    else if (!isLoading && !dialog.current.open) dialog.current.showModal()
  }, [active,isAuthenticated,isLoading])
- return <div className="site" id="top" style={{'--lab-background-cycle': settings.backgroundCycleSeconds + 's'}} data-background-motion={settings.backgroundMotionEnabled ? 'on' : 'off'}>
+ return <div ref={landing} className="site landing" id="top" style={{'--lab-background-cycle': settings.backgroundCycleSeconds + 's'}} data-background-motion={settings.backgroundMotionEnabled ? 'on' : 'off'}>
    <Background settings={settings}/>
+   <div className="page-trace" aria-hidden="true"/>
    <LabTicker/>
    <header className="site-header wrap" onKeyDown={event => {
      if (event.key === 'Escape') setMobile(false)
@@ -129,20 +133,21 @@ function Landing({active}) {
      <Brand/>
      <nav className={'navigation '+(mobile?'navigation-open':'')} aria-label="Main navigation">
        {sections.map(([href, label]) => (
-         <a key={href} href={href} aria-current={active === href ? 'location' : undefined}>{label}</a>
+         <a key={href} href={href} aria-current={currentSection === href ? 'location' : undefined}>{label}</a>
        ))}
      </nav>
      <div className="header-actions"><Secondary onClick={access}>{isAuthenticated ? "My space" : "Student access"}</Secondary><button className="mobile-toggle" aria-label={mobile?'Close menu':'Open menu'} aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div>
    </header>
    <main>
     <section className="hero wrap" aria-labelledby="hero-heading">
-      <div className="hero-stage">
+      <div className="hero-stage" onPointerMove={moveHero} onPointerLeave={resetPointer}>
+        <Orbit/>
         <div className="hero-copy">
           <div className="eyebrow"><span className="live-dot"/> REBOOT01 STUDENT SPACE</div>
           <h1 id="hero-heading"><span>MAKE</span> <span>PROGRESS</span> <span>VISIBLE.</span></h1>
           <Primary href="#about">Explore the Lab</Primary>
         </div>
-        <div className="hero-image"><img src="/images/community-cutout.png" alt="Four members of the reboot01 community" /></div>
+        <div className="hero-image"><img fetchPriority="high" width="1447" height="1087" src="/images/community-cutout.png" alt="Four members of the reboot01 community" /></div>
         <div className="hero-motto">
           <div className="eyebrow"><span className="corner-line"/> THE LAB</div>
           <p><span>YOUR</span> <span>JOURNEY.</span> <span>YOUR PACE.</span></p>
@@ -150,9 +155,9 @@ function Landing({active}) {
       </div>
       <div className="hero-bottom"><span>BUILT FOR THE COMMUNITY</span><span className="bottom-line"/><a href="#about" className="scroll-link">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
     </section>
-    <LabStory onAccess={access}/>
+    <LabStory onAccess={access} signedIn={isAuthenticated}/>
    </main>
-   <footer className="site-footer wrap"><Brand/><span>A student-space concept for reboot01.</span><a href="#top" className="text-link">Back to top <ArrowUpRight size={16}/></a></footer>
+   <footer className="site-footer wrap"><Brand/><span>Built for the reboot01 community.</span><a href="#top" className="text-link">Back to top <ArrowUpRight size={16}/></a></footer>
    <dialog ref={dialog} className="access-dialog" aria-labelledby="login-title"
      onClose={()=>{
        setLoginKey(key => key + 1)
