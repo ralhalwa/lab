@@ -1,3 +1,4 @@
+import ProjectMap from './ProjectMap.jsx'
 import React, {useEffect, useState} from 'react'
 import {Mars, Venus, NonBinary, RotateCw, LogOut, LayoutDashboard, UsersRound, Search} from 'lucide-react'
 import {useAuth} from './auth.jsx'
@@ -227,6 +228,7 @@ function ProfileView({brand,page}) {
       <button className="button button-secondary" disabled={busy} onClick={()=>run(logout)}>Log out <LogOut size={16}/></button>
     </header>
     {page === '#dashboard' ? <main aria-label="Dashboard">
+      <ProjectMap history={xp?.history} project={details?.project}/>
       {error && <p className="wrap" role="alert">Log out failed. Please retry.</p>}
     </main> : <main className="wrap">
       <div className="profile-title">

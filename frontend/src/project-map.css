@@ -1,0 +1,58 @@
+.project-map {
+  position:relative;
+  width:min(100%, 1320px, max(960px, calc(125svh - 130px)));
+  aspect-ratio:5/4;
+  margin:0 auto;
+  container-type:inline-size;
+  background:radial-gradient(ellipse closest-side,#10101be0,transparent);
+}
+.map-orbits {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-orbits text {font:400 51px Anton,var(--display);letter-spacing:1px}
+.map-center {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  text-align:center;width:31%;display:grid;justify-items:center;gap:1cqw;
+}
+.map-center h1 {font:400 4.8cqw/1.12 Anton,var(--display);text-transform:uppercase;letter-spacing:-.02em}
+.map-center div {display:grid;gap:.4em;font:1.22cqw var(--mono);color:var(--muted);min-height:3em}
+.map-center strong {color:var(--ice);text-transform:uppercase}
+.project-map section h2,.map-star small {display:none}
+.map-star {
+  position:absolute;transform:translate(-50%,-50%);
+  width:4.2cqw;height:4.2cqw;display:grid;place-items:center;
+  padding:0;background:none;border:none;border-radius:50%;
+  color:var(--branch);font:1.28cqw/1.2 var(--mono);text-transform:uppercase;
+}
+.map-star svg {width:3cqw;overflow:visible;transition:scale .2s}
+.map-star[data-earned=false]:not([aria-pressed=true],:hover,:focus-visible) svg path:first-child {
+  fill:#151625;stroke:currentColor;stroke-width:1.5;
+}
+.map-star:is(:hover,:focus-visible,[aria-pressed=true]) svg {
+  scale:1.2;filter:drop-shadow(0 0 7px currentColor);
+}
+.map-star[aria-pressed=true] {color:white;box-shadow:0 0 0 1px var(--branch)}
+.map-star span {position:absolute;top:100%;white-space:nowrap;padding:0.5cqw 0}
+.map-star[data-edge=top]:nth-of-type(3) span {right:-2cqw}
+.map-star[data-edge=top]:nth-of-type(4) span {left:-2cqw}
+.map-star:is(:hover,:focus-visible) span {color:white}
+@media(min-width:851px) {
+  .map-star[data-edge=right]:nth-of-type(n+5) span {left:50%}
+  .map-star span {text-shadow:0 0 4px #090a10,0 0 6px #090a10}
+}
+@media(max-width:850px) {
+  .project-map {width:min(90%,560px);aspect-ratio:auto;background:none}
+  .map-orbits,.map-center div,.map-center .mark {display:none}
+  .map-center {position:static;transform:none;width:auto;margin:36px 0}
+  .map-center h1 {font-size:44px}
+  .project-map section h2 {display:block;font:400 30px Anton,var(--display);text-transform:uppercase;color:var(--branch);margin:28px 0 12px}
+  .map-star {
+    position:relative;left:auto!important;top:auto!important;transform:none;
+    width:100%;height:auto;min-height:48px;grid-template-columns:36px 1fr;
+    text-align:left;justify-items:start;font-size:14px;border-radius:0;
+  }
+  .map-star:not(:last-child)::after {content:'';position:absolute;left:12px;top:calc(50% + 15px);height:calc(100% - 30px);border-left:1px solid var(--branch);opacity:.5}
+  .map-star svg {width:25px;grid-row:1/3}
+  .map-star span {position:static;grid-row:1/3}
+  .map-star[aria-pressed=true] {box-shadow:none;padding-block:9px}
+  .map-star[aria-pressed=true] span {grid-row:1}
+  .map-star small {display:block;grid-column:2;color:var(--branch)}
+}
