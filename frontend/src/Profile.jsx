@@ -1,8 +1,9 @@
+import Labs from './Labs.jsx'
 import Portrait from './Portrait.jsx'
 import StudentAccess from './StudentAccess.jsx'
 import ProjectMap from './ProjectMap.jsx'
 import React, {useEffect, useState} from 'react'
-import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, UsersRound} from 'lucide-react'
+import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, Orbit, UsersRound} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {useSiteSettings} from './useSiteSettings.js'
 import Background from './Background.jsx'
@@ -119,6 +120,7 @@ function Activity({details, pending, children}) {
 
 const sections = [
   ['#dashboard', 'Dashboard', LayoutDashboard],
+  ['#labs', 'Labs', Orbit],
   ['#users', 'Users', UsersRound],
 ]
 
@@ -199,7 +201,7 @@ function ProfileView({brand,page,student}) {
       {page === '#app' && failed.includes('identity') && <p className="profile-warning" role="status">
         Couldn’t update your identity. Try Refresh again.
       </p>}
-      {page === '#users' ? <StudentAccess/> :
+      {page === '#labs' ? <Labs/> : page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
         <Portrait pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>

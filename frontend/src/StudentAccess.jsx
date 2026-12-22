@@ -22,7 +22,7 @@ async function request(action,body,signal) {
   return response.json()
 }
 
-function StudentAvatar({login, initials}) {
+export function StudentAvatar({login, initials}) {
   const {nextSync} = useAuth()
   const element = useRef(null)
   const [photo,setPhoto] = useState(() => getCachedRebootAvatar(login))

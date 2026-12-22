@@ -81,6 +81,9 @@ func TestStudentAccess(t *testing.T) {
 	registerSessionRoutes(mux, db, api)
 	call := func(action, key string, c *http.Cookie, want int) *http.Cookie {
 		body, _ := json.Marshal(map[string]any{"identifier": key, "panel": "level", "password": "test", "isAdmin": true})
+		if action == "save-lab" {
+			body = []byte(key)
+		}
 		if action == "add-student" && strings.HasPrefix(key, "[") {
 			body = []byte(`{"selected":` + key + `}`)
 		}
@@ -93,6 +96,9 @@ func TestStudentAccess(t *testing.T) {
 		mux.ServeHTTP(w, req)
 		if w.Code != want {
 			t.Fatalf("%s expected %d got %d", action, want, w.Code)
+		}
+		if action == "labs" && want == 200 && strings.TrimSpace(w.Body.String()) != key {
+			t.Fatalf("unexpected lab list %s", w.Body.String())
 		}
 		if action == "search-students" && want == 200 && !strings.Contains(w.Body.String(), `"login":"learner"`) {
 			t.Fatal("no suggestions")
@@ -146,6 +152,21 @@ func TestStudentAccess(t *testing.T) {
 	call("login", "second", nil, 403)
 	call("add-student", second, admin, 201)
 	call("students", "", admin, 200)
+	const create = `{"name":"Alpha","theme":"orbit","members":["learner"]}`
+	const initial = `[{"id":1,"name":"Alpha","theme":"orbit","revision":1,"members":["learner"]}]`
+	const edit = `{"id":1,"revision":1,"name":"Beta","theme":"pulse","members":["second"]}`
+	const final = `[{"id":1,"name":"Beta","theme":"pulse","revision":2,"members":["second"]}]`
+	call("labs", "", nil, 401)
+	call("save-lab", create, student, 403)
+	call("save-lab", create, admin, 204)
+	call("save-lab", create, admin, 409)
+	call("labs", initial, student, 200)
+	call("save-lab", strings.Replace(edit, "second", "missing", 1), admin, 400)
+	call("labs", initial, admin, 200)
+	call("save-lab", edit, admin, 204)
+	call("save-lab", edit, admin, 409)
+	call("labs", "[]", student, 200)
+	call("labs", final, admin, 200)
 	db.Close()
 	db, err = database.Open(path)
 	if err != nil {
@@ -153,6 +174,6 @@ func TestStudentAccess(t *testing.T) {
 	}
 	mux = http.NewServeMux()
 	registerSessionRoutes(mux, db, api)
-	call("login", "second", nil, 200)
+	call("labs", final, call("login", "second", nil, 200), 200)
 	call("login", "learner", nil, 200)
 }

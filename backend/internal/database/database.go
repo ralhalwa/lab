@@ -78,6 +78,18 @@ func migrate(ctx context.Context, db *sql.DB) error {
     added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
 		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (3)",
+		`CREATE TABLE IF NOT EXISTS labs (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          theme TEXT NOT NULL,
+          revision INTEGER NOT NULL DEFAULT 1
+        )`,
+		`CREATE TABLE IF NOT EXISTS lab_members (
+          lab_id INTEGER NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+          student_id INTEGER NOT NULL REFERENCES students(reboot_id) ON DELETE CASCADE,
+          PRIMARY KEY(lab_id, student_id)
+        )`,
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (4)",
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			return err

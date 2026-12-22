@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="200">
+  <filter id="foil" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".026 .045" numOctaves="5" seed="18"/>
+    <feSpecularLighting surfaceScale="6" specularConstant="1.2" specularExponent="12" lighting-color="white">
+      <feDistantLight azimuth="235" elevation="54"/>
+    </feSpecularLighting>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#foil)"/>
+</svg>
