@@ -1,7 +1,7 @@
 import WaveGrid from "./WaveGrid.jsx"
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight, ArrowDown, Menu, X, ScanLine } from 'lucide-react'
+import { ArrowUpRight, ArrowDown, Menu, X, ScanLine, Eye, EyeOff } from 'lucide-react'
 import './tokens.css'
 import './styles.css'
 import './background.css'
@@ -42,6 +42,41 @@ function LabTicker() {
 
 const sections = [['#top', 'Home'], ['#about', 'About the Lab'], ['#next', 'What’s next']]
 
+function StudentLogin({close}) {
+  const [visible, setVisible] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const VisibilityIcon = visible ? EyeOff : Eye
+  function submit(event) {
+    event.preventDefault()
+    event.currentTarget.reset()
+    setVisible(false)
+    setSubmitted(true)
+  }
+
+  return (
+    <form className="login" method="dialog" autoComplete="off" onSubmit={submit}
+      onInput={() => setSubmitted(false)} aria-describedby="login-note">
+      <div className="login-label"><Mark/> STUDENT ACCESS</div>
+      <h2 id="login-title">WELCOME BACK<span>.</span></h2>
+      <label htmlFor="student-id">Username or email</label>
+      <input id="student-id" required pattern=".*\S.*" autoCapitalize="none"
+        spellCheck={false} placeholder="Your student login" />
+      <label htmlFor="student-password">Password</label>
+      <div className="password-field">
+        <input id="student-password" type={visible ? 'text' : 'password'}
+          placeholder="Enter your password" required />
+        <button type="button" aria-label={visible ? 'Hide password' : 'Show password'}
+          onClick={() => setVisible(!visible)}><VisibilityIcon size={19}/></button>
+      </div>
+      <button type="submit" className="button button-primary">Log in <ArrowUpRight size={19}/></button>
+      <p role="status" id="login-note">{submitted
+        ? 'Sign-in isn’t connected yet. Your test details were cleared.'
+        : 'Preview only. Please use test details.'}</p>
+      <button className="login-close" type="button" aria-label="Close login" onClick={close}><X size={20}/></button>
+    </form>
+  )
+}
+
 function Landing() {
  const [active, setActive] = useState(location.hash || '#top')
  useEffect(() => {
@@ -50,10 +85,9 @@ function Landing() {
    return () => window.removeEventListener('hashchange', update)
  }, [])
  const settings=useSiteSettings()
- const [access,setAccess]=useState(false)
+ const [loginKey,setLoginKey]=useState(0)
  const [mobile,setMobile]=useState(false)
  const dialog=useRef(null)
- useEffect(()=>{ if(access && !dialog.current.open) dialog.current.showModal(); else if(!access && dialog.current.open) dialog.current.close() },[access])
  return <div className="site" id="top" style={{'--lab-background-cycle': settings.backgroundCycleSeconds + 's'}} data-background-motion={settings.backgroundMotionEnabled ? 'on' : 'off'}>
    <div className="lab-background" aria-hidden="true">
      <WaveGrid {...settings}/>
@@ -76,7 +110,7 @@ function Landing() {
          <a key={href} href={href} aria-current={active === href ? 'location' : undefined}>{label}</a>
        ))}
      </nav>
-     <div className="header-actions"><Secondary onClick={()=>setAccess(true)}>Student access</Secondary><button className="mobile-toggle" aria-label={mobile?'Close menu':'Open menu'} aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div>
+     <div className="header-actions"><Secondary onClick={()=>dialog.current.showModal()}>Student access</Secondary><button className="mobile-toggle" aria-label={mobile?'Close menu':'Open menu'} aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div>
    </header>
    <main>
     <section className="hero wrap" aria-labelledby="hero-heading">
@@ -94,11 +128,12 @@ function Landing() {
       </div>
       <div className="hero-bottom"><span>BUILT FOR THE COMMUNITY</span><span className="bottom-line"/><a href="#about" className="scroll-link">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
     </section>
-    <LabStory onAccess={() => setAccess(true)}/>
+    <LabStory onAccess={() => dialog.current.showModal()}/>
    </main>
    <footer className="site-footer wrap"><Brand/><span>A student-space concept for reboot01.</span><a href="#top" className="text-link">Back to top <ArrowUpRight size={16}/></a></footer>
-   <dialog ref={dialog} className="access-dialog" onClose={()=>setAccess(false)} onClick={e=>{if(e.target===dialog.current)setAccess(false)}}>
-      <div className="dialog-inner"><button className="close" aria-label="Close" onClick={()=>setAccess(false)}><X/></button><div className="section-label"><span className="slash"/> STUDENT ACCESS</div><h2>COMING SOON.</h2><p>Student access and the monitoring tools are not available in this landing-page version yet.</p><Primary onClick={()=>setAccess(false)}>Back to the Lab</Primary></div>
+   <dialog ref={dialog} className="access-dialog" aria-labelledby="login-title"
+     onClose={()=>setLoginKey(key => key + 1)} onClick={e=>{if(e.target===dialog.current) dialog.current.close()}}>
+     <StudentLogin key={loginKey} close={()=>dialog.current.close()}/>
    </dialog>
  </div>
 }
