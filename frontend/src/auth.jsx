@@ -1,14 +1,15 @@
+import {clearAvatarCache} from './lib/rebootAvatars.ts'
 import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react'
 
 const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
 
-async function request(action, body) {
+async function request(action, body, force = false) {
   const response = await fetch('/api/auth/' + action, {
     method: 'POST',
     credentials: 'same-origin',
     redirect: 'error',
-    headers: {'Content-Type':'application/json', 'X-Lab-Request':'1'},
+    headers: {'Content-Type':'application/json', 'X-Lab-Request':'1', ...(force ? {'X-Lab-Refresh':'1'} : {})},
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000)
   })
@@ -32,13 +33,21 @@ export function AuthProvider({children}) {
   const [isLoading,setLoading] = useState(true)
   const [restoreError,setRestoreError] = useState(false)
   const version = useRef(0)
+  const avatarScope = useRef(null)
+  const resetPhotos = useCallback(data => {
+    const key = data ? JSON.stringify([data.user.id,data.user.login,data.expiresAt,data.nextSync]) : null
+    if (!data || key !== avatarScope.current) clearAvatarCache()
+    avatarScope.current = key
+  }, [])
 
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(async (force = false) => {
     const current = ++version.current
     try {
-      const data = await request('session')
+      const data = await request('session', undefined, force === true)
       if (current === version.current) {
-        setSession(data)
+        resetPhotos(data)
+        setSession(previous => previous && data && previous.nextSync === data.nextSync &&
+          previous.user.id === data.user.id && previous.expiresAt === data.expiresAt ? previous : data)
         setRestoreError(false)
       }
       return data?.user
@@ -47,7 +56,7 @@ export function AuthProvider({children}) {
     } finally {
       if (current === version.current) setLoading(false)
     }
-  }, [])
+  }, [resetPhotos])
 
   useEffect(() => { refreshUser() }, [refreshUser])
   useEffect(() => {
@@ -57,24 +66,34 @@ export function AuthProvider({children}) {
       const left = session.expiresAt * 1000 - Date.now()
       if (left <= 0) {
         version.current++
+        resetPhotos(null)
         setSession(null)
         setRestoreError(false)
         location.replace('#login')
       } else timer = setTimeout(check, Math.min(left, 2147483647))
     }
     check()
+    let syncTimer
+    if (session.nextSync) {
+      const delay = Math.max(1000, session.nextSync - Date.now() + 100)
+      syncTimer = restoreError
+        ? setInterval(() => refreshUser(), 60000)
+        : setTimeout(() => refreshUser(), delay)
+    }
     const resume = () => { if (!document.hidden) refreshUser() }
     document.addEventListener('visibilitychange', resume)
     return () => {
       clearTimeout(timer)
+      clearTimeout(syncTimer)
       document.removeEventListener('visibilitychange', resume)
     }
-  }, [session, refreshUser])
+  }, [session, refreshUser, restoreError, resetPhotos])
 
   async function login(identifier,password) {
     version.current++
     const data = await request('login',{identifier:identifier.trim(), password})
     setRestoreError(false)
+    resetPhotos(data)
     setSession(data)
     location.replace('#app')
   }
@@ -83,13 +102,14 @@ export function AuthProvider({children}) {
     version.current++
     await request('logout')
     version.current++
+    resetPhotos(null)
     setSession(null)
     setRestoreError(false)
     location.replace('#login')
   }
 
   return <AuthContext.Provider value={{user:session?.user ?? null, isAuthenticated:!!session,
-    isLoading, login, logout, refreshUser, restoreError}}>{children}</AuthContext.Provider>
+    isLoading, login, logout, refreshUser, restoreError, nextSync:session?.nextSync}}>{children}</AuthContext.Provider>
 }
 
 export function ProtectedRoute({children}) {

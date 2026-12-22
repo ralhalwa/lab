@@ -19,9 +19,12 @@ var invalidToken = errors.New("invalid token")
 var unavailable = errors.New("Reboot01 unavailable")
 
 type session struct {
-	Token   string `json:"-"`
-	Expires int64  `json:"expiresAt"`
-	ID      int    `json:"-"`
+	Cache   *profileCache  `json:"-"`
+	Recent  *recentDetails `json:"-"`
+	Login   string         `json:"-"`
+	Token   string         `json:"-"`
+	Expires int64          `json:"expiresAt"`
+	ID      int            `json:"-"`
 }
 
 func numericID(value any) int {
@@ -129,6 +132,9 @@ func (api reboot) graphqlRequest(ctx context.Context, token, query string, varia
 		return unavailable
 	}
 	defer res.Body.Close()
+	if res.StatusCode == 403 {
+		return queryError{Message: "access denied"}
+	}
 	if res.StatusCode == 401 {
 		return invalidToken
 	}
@@ -136,7 +142,7 @@ func (api reboot) graphqlRequest(ctx context.Context, token, query string, varia
 		Data   json.RawMessage
 		Errors []queryError
 	}
-	err = json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&result)
+	err = json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&result)
 	for _, e := range result.Errors {
 		switch e.Extensions.Code {
 		case "invalid-jwt", "jwt-expired", "invalid-token":
@@ -161,7 +167,7 @@ type profile struct {
 }
 
 func (api reboot) currentUser(ctx context.Context, s session) (profile, error) {
-	fallback := profile{ID: s.ID}
+	fallback := profile{ID: s.ID, Login: s.Login}
 	if s.ID == 0 {
 		return fallback, nil
 	}

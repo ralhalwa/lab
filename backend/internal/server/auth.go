@@ -13,6 +13,7 @@ import (
 func registerAuth(mux *http.ServeMux) {
 	api := reboot{&http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	var sessions sync.Map
+	registerAvatars(mux, &sessions, newAvatarService())
 	mux.HandleFunc("POST /api/auth/{action}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		// Require a same-origin JS request, including when behind Vite's proxy.
@@ -25,7 +26,7 @@ func registerAuth(mux *http.ServeMux) {
 			host = r.Host
 		}
 		local := host == "localhost" || net.ParseIP(host).IsLoopback()
-		cookie := &http.Cookie{Name: "lab_session", Path: "/api/auth", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: !local || r.TLS != nil}
+		cookie := &http.Cookie{Name: sessionCookie, Path: "/api", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: !local || r.TLS != nil}
 		previous, _ := r.Cookie(cookie.Name)
 		clearSession := func() {
 			if previous != nil {
@@ -53,7 +54,7 @@ func registerAuth(mux *http.ServeMux) {
 				w.WriteHeader(status)
 				return
 			}
-		case "session":
+		case "session", "identity", "details":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)
@@ -68,7 +69,22 @@ func registerAuth(mux *http.ServeMux) {
 			w.WriteHeader(404)
 			return
 		}
-		user, err := api.currentUser(r.Context(), s)
+		if action != "login" && action != "session" {
+			status := api.servePanel(r.Context(), w, s, action)
+			if status == 401 {
+				clearSession()
+			}
+			if status != 200 {
+				w.WriteHeader(status)
+			}
+			return
+		}
+		if action == "login" {
+			s.Cache = &profileCache{}
+		}
+		user, next, err := s.Cache.sync(time.Now(), r.Header.Get("X-Lab-Refresh") == "1", func() (profile, error) {
+			return api.currentUser(r.Context(), s)
+		})
 		if err == invalidToken || s.Expires <= time.Now().Unix() {
 			clearSession()
 			w.WriteHeader(401)
@@ -78,6 +94,7 @@ func registerAuth(mux *http.ServeMux) {
 			if previous != nil {
 				sessions.Delete(previous.Value)
 			}
+			s.Recent = &recentDetails{}
 			key := rand.Text()
 			sessions.Store(key, s)
 			cookie.Value = key
@@ -87,8 +104,9 @@ func registerAuth(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(struct {
-			User    profile `json:"user"`
-			Expires int64   `json:"expiresAt"`
-		}{user, s.Expires})
+			User     profile `json:"user"`
+			Expires  int64   `json:"expiresAt"`
+			NextSync int64   `json:"nextSync"`
+		}{user, s.Expires, next.UnixMilli()})
 	})
 }

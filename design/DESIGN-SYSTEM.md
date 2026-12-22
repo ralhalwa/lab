@@ -96,3 +96,7 @@ The landing page uses `frontend/src/LabStory.jsx` and `frontend/src/story.css` f
 - Repeat the angled frame, thin scanlines, small stars and DM Mono edition number. Set the caption below the artwork. Stagger the prints vertically on wide screens and alternate their alignment on phones. Keep the reading order stable.
 - Reserve the tilted iridescent pass for student access. Show availability directly on the pass. Its decorative barcode carries no student data. Keep the status readable without hovering and open the access dialog with a native button.
 - Motion is optional. The global reduced-motion rules disable the artwork zoom and ticket tilt transition.
+
+## My Space
+
+Use the same wireframe background, frosted header and Anton lettering as the landing page. Profile panels borrow the festival lineup layout. Each panel pairs a slanted iridescent rule with a short heading, an oversized vertical word behind the artwork and a colored caption tab. Mint identifies the portrait, violet the code stack, and pink the audit graphic. Keep the face circular and in color. Place the gender mark on the lower right rim only when available. Preserve the order of the three panels when stacking them on phones.

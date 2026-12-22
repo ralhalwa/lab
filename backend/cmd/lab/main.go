@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/joho/godotenv"
+
 	"lab.local/backend/internal/database"
 	"lab.local/backend/internal/server"
 )
@@ -22,6 +24,10 @@ func env(key, fallback string) string {
 }
 
 func main() {
+	// Both launch scripts start in backend/. Process environment takes precedence.
+	if err := godotenv.Load(".env"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Fatal("Could not load backend/.env")
+	}
 	db, err := database.Open(env("LAB_DB_PATH", "data/lab.db"))
 	if err != nil {
 		log.Fatal(err)
@@ -33,7 +39,7 @@ func main() {
 		Handler:           server.New(db, os.Getenv("LAB_STATIC_DIR")),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
+		WriteTimeout:      65 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

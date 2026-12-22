@@ -1,0 +1,89 @@
+package server
+
+import (
+	"encoding/json"
+	"net/http/httptest"
+	"testing"
+	"time"
+)
+
+func TestCohortOrder(t *testing.T) {
+	mine := []moduleEvent{{40}, {20}}
+	if cohort(mine, []moduleEvent{{40}, {20}, {10}, {20}, {70}}) != 3 {
+		t.Fatal("expected sorted unique position of latest event")
+	}
+	if cohort(mine, mine) != 0 || cohort(mine, nil) != 0 || cohort(nil, mine) != 0 || cohort(mine, []moduleEvent{{40}}) != 0 {
+		t.Fatal("incomplete lists should not produce a cohort")
+	}
+}
+
+func TestLatestProject(t *testing.T) {
+	var d details
+	err := json.Unmarshal([]byte(`{
+ "group_user":[{"group":{"id":7,"status":"finished","object":{"name":"Group","type":"project"},"updatedAt":"2026-01-02T00:00:00Z","progresses":[{"isDone":true,"grade":1}]}}],
+ "progress":[
+ {"id":10,"path":"/bahrain/bh-module/piscine-go/task","object":{"name":"Excluded","type":"project"},"updatedAt":"2026-01-04T00:00:00Z"},
+ {"id":9,"object":{"name":"Excluded","type":"exercise"},"updatedAt":"2026-01-03T00:00:00Z"},
+ {"id":6,"object":{"name":"Individual","type":"project"},"updatedAt":"2026-01-02T00:00:00Z","isDone":true,"grade":0.9}
+ ]}`), &d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := d.latestProject(); p == nil || p.Status != "passed" || p.Name != "Group" {
+		t.Fatal("group grade or ID ordering")
+	}
+	d.Progress[2].ID = 8
+	if p := d.latestProject(); p.Status != "failed" || p.Name != "Individual" {
+		t.Fatal("individual grade")
+	}
+	d.Progress[2].Grade = nil
+	if d.latestProject().Status != "finished" {
+		t.Fatal("missing grade")
+	}
+	d.Progress[2].IsDone = false
+	if d.latestProject().Status != "working" {
+		t.Fatal("unfinished individual")
+	}
+}
+
+func TestProfilePrivacy(t *testing.T) {
+	h := New(nil, "")
+	for _, part := range []string{"identity", "details"} {
+		r := httptest.NewRequest("POST", "/api/auth/"+part, nil)
+		r.Header.Set("X-Lab-Request", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 401 || w.Body.Len() != 0 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("unexpected response for %s", part)
+		}
+	}
+	for _, key := range []string{"gender", "genders", "sex", "Gender"} {
+		if gender(map[string]any{key: []any{"Female"}}) != "female" {
+			t.Fatal(key)
+		}
+	}
+}
+
+func TestRefreshFallback(t *testing.T) {
+	var saved details
+	if err := json.Unmarshal([]byte(`{"user":[{"auditRatio":0,"attrs":{"sex":"Female"}}],"group_user":[],"progress":[{"object":{"name":"Project","type":"project"}}]}`), &saved); err != nil {
+		t.Fatal(err)
+	}
+	var cache recentDetails
+	cache.merge(saved, false)
+	failed := cache.merge(details{}, true)
+	if !failed.Stale || failed.Project == nil || failed.Ratio == nil || failed.Gender != "female" {
+		t.Fatal("temporary outage lost the profile")
+	}
+	if cache.merge(details{}, false).Stale {
+		t.Fatal("permissions failure used cached data")
+	}
+	var other recentDetails
+	if other.merge(details{}, true).Stale {
+		t.Fatal("profile leaked across sessions")
+	}
+	cache.at = time.Now().Add(-syncInterval - 6*time.Minute)
+	if cache.merge(details{}, true).Stale {
+		t.Fatal("expired fallback used")
+	}
+}

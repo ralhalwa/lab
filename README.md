@@ -106,10 +106,20 @@ This is the functional project foundation, not a production student-monitoring s
 
 ## Reboot01 access
 
-Run `bash scripts/dev.sh` for Vite and Go, or `bash scripts/run.sh` for the combined build. No new environment variables, database migrations or API keys are required. Static HTML previews cannot sign in. Serve the app over HTTPS outside loopback and forward /api to Go on the same origin. Allow outbound HTTPS to learn.reboot01.com. Do not enable request body or header logging on the proxy.
+Run `bash scripts/dev.sh` for Vite and Go, or `bash scripts/run.sh` for the combined build. Student sign-in works without the optional avatar credentials below. Static HTML previews cannot sign in. Serve the app over HTTPS outside loopback and forward /api to Go on the same origin. Allow outbound HTTPS to learn.reboot01.com. Do not enable request body or header logging on the proxy.
 
 The landing page and design preview remain public. Student access opens `/#login`. The protected `/#app` route restores the session before showing the profile. Go forwards the trimmed identifier and unchanged password to Reboot01 sign-in using Basic authentication. Only Reboot01 decides whether the credentials are valid. The app does not save passwords or check local accounts, roles, groups or enrollment.
 
-Go retains the returned JWT in process memory and sets an opaque HttpOnly, SameSite=Strict cookie scoped to /api/auth. Secure is enabled except on plain HTTP loopback. Refreshes retain the session until logout, token expiry or a Go restart. Run one backend instance with this in-memory store. Logout clears the local session only.
+Go retains the returned JWT in process memory and sets an opaque HttpOnly, SameSite=Strict cookie scoped to /api. Secure is enabled except on plain HTTP loopback. Refreshes retain the session until logout, token expiry or a Go restart. Run one backend instance with this in-memory store. Logout clears the local session only.
 
 The server uses the Hasura user ID or a numeric fallback claim to query only the matching Reboot01 profile. Restricted fields and unavailable profile data do not block login. The JWT is never accepted from a browser as proof of identity. The client receives the profile and expiry only.
+
+The profile loads identity, project details and avatar separately from the same Go session. The server derives the username from the authenticated ID lookup and forwards only the requested display fields. The avatar endpoint streams a validated image type with no browser-visible storage URL. The cohort label uses sorted distinct module event IDs. When only the user's own events are visible, the global rank is ambiguous and the label stays unavailable. If upstream permissions silently hide some other cohorts, the supplied queries cannot independently verify completeness.
+
+Profile data and the avatar are cached in Go memory per authenticated session for six hours. Reloading or switching tabs reuses the current sync window. The open app checks at the deadline or when it resumes. If closed, it syncs on the next visit. Refresh starts a new window immediately. Logout, JWT expiry and server restarts end the session and its cache. Partial results and temporary errors are retried on subsequent loads.
+
+### Reboot01 profile photos
+
+Copy `backend/.env.example` to `backend/.env` if the latter does not exist. Keep `SCHOOL_URL=https://learn.reboot01.com`. Set either `TOKEN` to an authorized bootstrap token or leave it empty and set both `SCHOOL_EMAIL` and `SCHOOL_PASSWORD` for an authorized integration account. TOKEN takes priority. Keep these values out of Vite and source control. Restart `bash scripts/dev.sh` after changes and sign in again.
+
+Go resolves `GET /api/avatar/current` from the session. For `GET /api/avatar?login=...` targeting another student, Reboot01 must grant the viewer access to both the profile metadata and image. The integration JWT stays in memory for up to 20 minutes or until expiry. Disable upstream URL logging because Reboot01 uses query parameters for token exchange and storage. Missing configuration returns 503 for the current photo and the profile shows initials.

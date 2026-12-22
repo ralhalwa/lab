@@ -376,10 +376,6 @@ body:has(.access-dialog[open]) { overflow: hidden; }
 .login .login-error {color:var(--danger)}
 .spinner {width:17px;height:17px;border:2px solid #090a0e45;border-top-color:#090a0e;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin {to{transform:rotate(1turn)}}
-.student-space,.session-status {min-height:100svh;background:radial-gradient(ellipse at top left,#12403f,transparent 50%),radial-gradient(ellipse at bottom right,#351751,transparent 55%),var(--bg);padding-top:1px}
-.student-space .site-header {grid-template-columns:1fr auto}
-.student-space main,.session-status {padding-top:12vh;overflow-wrap:anywhere}
+.session-status {min-height:100svh;background:radial-gradient(ellipse at top left,#12403f,transparent 50%),radial-gradient(ellipse at bottom right,#351751,transparent 55%),var(--bg);padding-top:1px}
+.session-status {padding-top:12vh;overflow-wrap:anywhere}
 .session-status {text-align:center}
-.student-space h1 {font:400 clamp(48px,8vw,112px)/1.2 Anton,var(--display);margin:20px 0}
-.student-space p {color:var(--ice);font-size:18px}
-.student-space main button {margin-top:30px}

@@ -1,5 +1,6 @@
 import {AuthProvider, ProtectedRoute, useAuth} from './auth.jsx'
-import WaveGrid from "./WaveGrid.jsx"
+import Profile from './Profile.jsx'
+import Background from './Background.jsx'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, ArrowDown, Menu, X, ScanLine, Eye, EyeOff } from 'lucide-react'
@@ -92,29 +93,6 @@ function LoginPage({close}) {
   )
 }
 
-function StudentSpace() {
-  const {user,logout,refreshUser,restoreError} = useAuth()
-  const [error,setError] = useState(false)
-  const [busy,setBusy] = useState(false)
-  async function run(action) {
-    setBusy(true)
-    setError(false)
-    try { await action() } catch { setError(true) } finally { setBusy(false) }
-  }
-  return <div className="student-space">
-    <header className="site-header wrap"><Brand/><button className="button button-secondary" disabled={busy} onClick={()=>run(logout)}>Log out</button></header>
-    <main className="wrap">
-      <div className="section-label"><span className="slash"/> REBOOT01 / MY SPACE</div>
-      <h1>WELCOME BACK<span className="gradient-text">.</span></h1>
-      <p>{[user.firstName,user.lastName].filter(Boolean).join(' ') || user.login || 'Signed in with Reboot01'}</p>
-      {user.login && user.firstName && <p>@{user.login}</p>}
-      {user.email && <p>{user.email}</p>}
-      <p role="status">{error ? 'Could not log out. Please retry.' : restoreError ? 'Unable to refresh your session.' : !user.login ? 'Profile details unavailable.' : ''}</p>
-      <button className="button button-primary" disabled={busy} onClick={()=>run(refreshUser)}>Refresh profile</button>
-    </main>
-  </div>
-}
-
 function App() {
  const [active, setActive] = useState(location.hash || '#top')
  useEffect(() => {
@@ -122,7 +100,7 @@ function App() {
    window.addEventListener('hashchange', update)
    return () => window.removeEventListener('hashchange', update)
  }, [])
- if (active === '#app') return <ProtectedRoute><StudentSpace/></ProtectedRoute>
+ if (active === '#app') return <ProtectedRoute><Profile brand={<Brand/>}/></ProtectedRoute>
  return <Landing active={active}/>
 }
 
@@ -141,15 +119,7 @@ function Landing({active}) {
    else if (!isLoading && !dialog.current.open) dialog.current.showModal()
  }, [active,isAuthenticated,isLoading])
  return <div className="site" id="top" style={{'--lab-background-cycle': settings.backgroundCycleSeconds + 's'}} data-background-motion={settings.backgroundMotionEnabled ? 'on' : 'off'}>
-   <div className="lab-background" aria-hidden="true">
-     <WaveGrid {...settings}/>
-     <div className="lab-glow lab-glow--mint"/>
-     <div className="lab-glow lab-glow--violet"/>
-     <div className="lab-glow lab-glow--blue"/>
-     <div className="lab-stars">
-       <i/><i/><i/><i/><i/><i/>
-     </div>
-   </div>
+   <Background settings={settings}/>
    <LabTicker/>
    <header className="site-header wrap" onKeyDown={event => {
      if (event.key === 'Escape') setMobile(false)
