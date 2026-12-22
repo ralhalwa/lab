@@ -54,7 +54,7 @@ func registerAuth(mux *http.ServeMux) {
 				w.WriteHeader(status)
 				return
 			}
-		case "session", "identity", "details", "level", "xp":
+		case "session", "identity", "details", "curriculum", "level", "xp":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)

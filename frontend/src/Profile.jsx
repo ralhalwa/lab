@@ -9,7 +9,7 @@ import './profile.css'
 import {fetchRebootAvatar,getCachedRebootAvatar} from './lib/rebootAvatars.ts'
 import {fetchPart, applyPart} from './profileData.js'
 
-const panels = ['identity','details','level','xp']
+const panels = ['identity','details','level','xp','curriculum']
 
 function useProfile(user) {
   const [parts,setParts] = useState({pending:panels, failed:[]})
@@ -212,7 +212,7 @@ export default function Profile({brand,page}) {
 function ProfileView({brand,page}) {
   const {user,refreshUser,logout,restoreError,nextSync} = useAuth()
   const settings = useSiteSettings()
-  const {identity,details,level,xp,avatar,pending,failed} = useProfile(user)
+  const {identity,details,level,xp,curriculum,avatar,pending,failed} = useProfile(user)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
   const loading = pending.length > 0
@@ -228,7 +228,6 @@ function ProfileView({brand,page}) {
       <button className="button button-secondary" disabled={busy} onClick={()=>run(logout)}>Log out <LogOut size={16}/></button>
     </header>
     {page === '#dashboard' ? <main aria-label="Dashboard">
-      <ProjectMap history={xp?.history} project={details?.project}/>
       {error && <p className="wrap" role="alert">Log out failed. Please retry.</p>}
     </main> : <main className="wrap">
       <div className="profile-title">
@@ -248,6 +247,7 @@ function ProfileView({brand,page}) {
           <Experience level={level} xp={xp} pending={pending} failed={failed}/>
         </Activity>
       </div>}
+      {page === '#app' && <ProjectMap curriculum={curriculum} loading={pending.includes('curriculum')} history={xp?.history} project={details?.project} projects={details?.projects}/>}
       <div className="hero-bottom"><span>THE LAB / REBOOT01</span><span className="bottom-line"/>
         <span role="status">{error ? 'Log out failed. Please retry.' : restoreError ? 'Unable to refresh.' : 'YOUR JOURNEY. YOUR PACE.'}</span>
       </div>

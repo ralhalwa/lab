@@ -29,9 +29,10 @@ type award struct {
 }
 
 type milestone struct {
-	Name   string  `json:"name"`
-	Earned float64 `json:"earned"`
-	Total  float64 `json:"total"`
+	CreatedAt string  `json:"createdAt"`
+	Name      string  `json:"name"`
+	Earned    float64 `json:"earned"`
+	Total     float64 `json:"total"`
 }
 
 func milestones(awards []award) []milestone {
@@ -52,7 +53,7 @@ func milestones(awards []award) []milestone {
 	var total float64
 	for _, row := range awards {
 		total += row.Amount
-		points = append(points, milestone{row.Object.Name, row.Amount, total})
+		points = append(points, milestone{Name: row.Object.Name, Earned: row.Amount, Total: total, CreatedAt: row.CreatedAt})
 	}
 	return points
 }

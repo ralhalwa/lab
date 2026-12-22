@@ -29,19 +29,19 @@ func TestLatestProject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := d.latestProject(); p == nil || p.Status != "passed" || p.Name != "Group" {
+	if p, _ := d.projectProgress(); p == nil || p.Status != "passed" || p.Name != "Group" {
 		t.Fatal("group grade or ID ordering")
 	}
 	d.Progress[2].ID = 8
-	if p := d.latestProject(); p.Status != "failed" || p.Name != "Individual" {
+	if p, _ := d.projectProgress(); p.Status != "failed" || p.Name != "Individual" {
 		t.Fatal("individual grade")
 	}
 	d.Progress[2].Grade = nil
-	if d.latestProject().Status != "finished" {
+	if p, _ := d.projectProgress(); p.Status != "finished" {
 		t.Fatal("missing grade")
 	}
 	d.Progress[2].IsDone = false
-	if d.latestProject().Status != "working" {
+	if p, _ := d.projectProgress(); p.Status != "working" {
 		t.Fatal("unfinished individual")
 	}
 }
@@ -85,5 +85,28 @@ func TestRefreshFallback(t *testing.T) {
 	cache.at = time.Now().Add(-syncInterval - 6*time.Minute)
 	if cache.merge(details{}, true).Stale {
 		t.Fatal("expired fallback used")
+	}
+}
+
+func TestMapProgress(t *testing.T) {
+	var d details
+	if err := json.Unmarshal([]byte(`{"user":[{}],"group_user":[],"progress":[
+ {"id":1,"object":{"type":"project","name":"Forum"},"isDone":true,"grade":1},
+ {"id":2,"object":{"type":"project","name":"forum"},"isDone":false},
+ {"id":3,"object":{"type":"project","name":"rt"},"isDone":true,"grade":0},
+ {"id":4,"object":{"type":"project","name":"graphql"},"isDone":false}
+ ]}`), &d); err != nil {
+		t.Fatal(err)
+	}
+	var cache recentDetails
+	first := cache.merge(d, false)
+	if first.Projects["forum"] != "passed" || first.Projects["rt"] != "failed" || first.Projects["graphql"] != "working" || len(first.Projects) != 3 {
+		t.Fatal(first.Projects)
+	}
+	if retry := cache.merge(details{}, true); !retry.Stale || retry.Projects["forum"] != "passed" {
+		t.Fatal("lost cached map")
+	}
+	if denied := cache.merge(details{}, false); denied.Projects != nil {
+		t.Fatal("unexpected progress")
 	}
 }

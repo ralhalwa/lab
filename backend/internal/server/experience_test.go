@@ -12,7 +12,7 @@ func TestMilestones(t *testing.T) {
 	rows := []award{{Amount: 300, CreatedAt: "1"}, {Amount: 20, CreatedAt: "2"}, {Amount: 50, CreatedAt: "2"}, {Amount: 90, CreatedAt: "3"}}
 	rows[2].Object.Name = "go-reloaded"
 	points := milestones(rows)
-	if len(points) != 3 || points[1].Total != 70 || points[2].Total != 160 {
+	if len(points) != 3 || points[1].Total != 70 || points[2].Total != 160 || points[1].CreatedAt != "2" {
 		t.Fatal(points)
 	}
 	if milestones(rows[:1])[0].Total != 300 || milestones([]award{}) == nil {

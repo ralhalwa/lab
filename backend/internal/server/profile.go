@@ -115,7 +115,9 @@ type details struct {
 	Progress []project
 }
 
-func (d details) latestProject() *projectSummary {
+func (d details) projectProgress() (*projectSummary, map[string]string) {
+	states := make(map[string]string)
+	latestByName := make(map[string]project)
 	var latest project
 	var summary *projectSummary
 	consider := func(p project, group bool) {
@@ -127,10 +129,6 @@ func (d details) latestProject() *projectSummary {
 				return
 			}
 		}
-		if summary != nil && (p.UpdatedAt.Before(latest.UpdatedAt) || (p.UpdatedAt.Equal(latest.UpdatedAt) && p.ID <= latest.ID)) {
-			return
-		}
-		latest = p
 		status := "working"
 		if group {
 			if len(p.Progresses) > 0 {
@@ -149,7 +147,19 @@ func (d details) latestProject() *projectSummary {
 				}
 			}
 		}
-		summary = &projectSummary{p.Object.Name, status}
+		name := strings.ToLower(p.Object.Name)
+		newer := func(old project) bool {
+			return p.UpdatedAt.After(old.UpdatedAt) || (p.UpdatedAt.Equal(old.UpdatedAt) && p.ID > old.ID)
+		}
+		// A later group update must not erase a previously passed attempt.
+		if old, ok := latestByName[name]; !ok || status == "passed" || (states[name] != "passed" && newer(old)) {
+			states[name] = status
+			latestByName[name] = p
+		}
+		if summary == nil || newer(latest) {
+			latest = p
+			summary = &projectSummary{p.Object.Name, status}
+		}
 	}
 	for _, row := range d.Groups {
 		consider(row.Group, true)
@@ -157,7 +167,7 @@ func (d details) latestProject() *projectSummary {
 	for _, p := range d.Progress {
 		consider(p, false)
 	}
-	return summary
+	return summary, states
 }
 
 func gender(attrs map[string]any) string {
@@ -192,6 +202,8 @@ func (api reboot) profilePart(ctx context.Context, s session, action string) pan
 		return 200
 	}
 	switch action {
+	case "curriculum":
+		return api.curriculum(ctx, s)
 	case "level", "xp":
 		return api.experience(ctx, s, action)
 	case "identity":
@@ -226,12 +238,13 @@ func (api reboot) profilePart(ctx context.Context, s session, action string) pan
 
 // Store only display fields, scoped to the server session. Never retain raw attrs.
 type displayDetails struct {
-	Project  *projectSummary `json:"project"`
-	Complete bool            `json:"complete"`
-	Ratio    *float64        `json:"auditRatio"`
-	Gender   string          `json:"gender"`
-	Partial  bool            `json:"partial"`
-	Stale    bool            `json:"stale"`
+	Projects map[string]string `json:"projects"`
+	Project  *projectSummary   `json:"project"`
+	Complete bool              `json:"complete"`
+	Ratio    *float64          `json:"auditRatio"`
+	Gender   string            `json:"gender"`
+	Partial  bool              `json:"partial"`
+	Stale    bool              `json:"stale"`
 }
 type recentDetails struct {
 	mu    sync.Mutex
@@ -245,7 +258,7 @@ func (cache *recentDetails) merge(d details, transient bool) displayDetails {
 	out := displayDetails{Complete: d.Groups != nil && d.Progress != nil}
 	out.Partial = !out.Complete || len(d.User) == 0
 	if out.Complete {
-		out.Project = d.latestProject()
+		out.Project, out.Projects = d.projectProgress()
 	}
 	if len(d.User) > 0 {
 		out.Ratio = d.User[0].AuditRatio
@@ -256,6 +269,7 @@ func (cache *recentDetails) merge(d details, transient bool) displayDetails {
 	} else if transient && time.Since(cache.at) < syncInterval+5*time.Minute {
 		if !out.Complete {
 			out.Project = cache.value.Project
+			out.Projects = cache.value.Projects
 		}
 		if len(d.User) == 0 {
 			out.Ratio = cache.value.Ratio
