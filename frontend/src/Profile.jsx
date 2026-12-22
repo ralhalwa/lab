@@ -8,7 +8,7 @@ import './profile.css'
 import {fetchRebootAvatar,getCachedRebootAvatar} from './lib/rebootAvatars.ts'
 import {fetchPart, applyPart} from './profileData.js'
 
-const panels = ['identity','details']
+const panels = ['identity','details','level','xp']
 
 function useProfile(user) {
   const [parts,setParts] = useState({pending:panels, failed:[]})
@@ -55,12 +55,69 @@ function Portrait({user,photo,gender,cohort,pending}) {
   </section>
 }
 
-function Activity({details, pending}) {
+function xpUnits(value) {
+  const scale = value >= 1e6 ? 1e6 : value >= 1000 ? 1000 : 1
+  const unit = scale === 1e6 ? 'MB' : scale === 1000 ? 'KB' : 'B'
+  return (value / scale).toLocaleString('en', {maximumFractionDigits: 2}) + ' ' + unit
+}
+
+function Experience({level, xp, pending, failed}) {
+  const [cursor, setCursor] = useState(null)
+  const history = xp?.history ?? []
+  const total = history.at(-1)?.total ?? 0
+  const last = history.length - 1
+  const index = cursor == null ? last : Math.min(cursor, last)
+  const point = history[index]
+  const x = i => 600 * (i + 1) / history.length
+  const y = amount => 70 - 64 * amount / Math.max(total, 1)
+  const line = 'M0 70' + history.map((row,i) => ` L${x(i)} ${y(row.total)}`).join('')
+  const caption = point && `${point.name} · +${xpUnits(point.earned)} · ${xpUnits(point.total)} total`
+  return <section className="experience">
+    <div className="level-mark">
+      <h2>Level</h2>
+      <strong>{level?.level ?? (pending.includes('level') ? '…' : '—')}</strong>
+    </div>
+    <div className="xp-history">
+      <div className="xp-heading">
+        <h2>Total XP</h2>
+        <strong title={xp ? total.toLocaleString('en') + ' bytes' : undefined}>
+          {xp ? xpUnits(total) : pending.includes('xp') ? 'Loading…' : 'Unavailable'}
+        </strong>
+      </div>
+      {['level','xp'].some(key=>failed.includes(key)) && <small role="status">Couldn’t sync all results. Try Refresh.</small>}
+      {point && <>
+        <div className="xp-plot" onPointerLeave={() => setCursor(null)}>
+          <svg viewBox="0 0 600 76" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="xp-line"><stop stopColor="#bb9aff"/><stop offset="1" stopColor="#76f6db"/></linearGradient>
+              <linearGradient id="xp-fill" x2="0" y2="1"><stop stopColor="#76f6db" stopOpacity=".26"/><stop offset="1" stopColor="#76f6db" stopOpacity="0"/></linearGradient>
+            </defs>
+            <path d={line + ' V76 H0 Z'} fill="url(#xp-fill)"/>
+            <path d={line} fill="none" stroke="url(#xp-line)" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
+          </svg>
+          <i style={{left:x(index)/6+'%',top:y(point.total)/76*100+'%'}}/>
+          {last > 0 && <input type="range" min="0" max={last} value={index}
+            aria-label="XP by award" aria-valuetext={caption}
+            onChange={event=>setCursor(event.target.valueAsNumber)}
+            onPointerMove={event=>{
+              const rect = event.currentTarget.getBoundingClientRect()
+              setCursor(Math.max(0,Math.min(last,Math.round((event.clientX-rect.left)/rect.width*history.length)-1)))
+            }}
+            onBlur={()=>setCursor(null)}/>}
+        </div>
+        <div className="xp-caption">{caption}</div>
+      </>}
+    </div>
+  </section>
+}
+
+function Activity({details, pending, children}) {
   const project = details?.project
   const ratio = details?.auditRatio
   const hasRatio = Number.isFinite(ratio) && ratio >= 0
   const fallback = pending && !details ? 'Loading…' : 'Unavailable'
   return <div className="activity">
+    {children}
     <section>
       <h2>Current project</h2>
       <div className="project-line">
@@ -91,7 +148,7 @@ export default function Profile({brand}) {
 function ProfileView({brand}) {
   const {user,refreshUser,logout,restoreError,nextSync} = useAuth()
   const settings = useSiteSettings()
-  const {identity,details,avatar,pending,failed} = useProfile(user)
+  const {identity,details,level,xp,avatar,pending,failed} = useProfile(user)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
   const loading = pending.length > 0
@@ -118,7 +175,9 @@ function ProfileView({brand}) {
       </p>}
       <div className="profile-layout" aria-busy={loading}>
         <Portrait pending={pending.includes('identity') && !identity} user={{...user,...identity?.user}} photo={avatar} gender={details?.gender} cohort={identity?.cohort}/>
-        <Activity details={details} pending={pending.includes('details')}/>
+        <Activity details={details} pending={pending.includes('details')}>
+          <Experience level={level} xp={xp} pending={pending} failed={failed}/>
+        </Activity>
       </div>
       <div className="hero-bottom"><span>THE LAB / REBOOT01</span><span className="bottom-line"/>
         <span role="status">{error ? 'Log out failed. Please retry.' : restoreError ? 'Unable to refresh.' : 'YOUR JOURNEY. YOUR PACE.'}</span>

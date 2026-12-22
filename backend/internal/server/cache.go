@@ -72,7 +72,7 @@ func (c *profileCache) sync(now time.Time, force bool, fetch func() (profile, er
 		c.next = now.Add(syncInterval)
 	}
 	c.user = user
-	c.panels = map[string]*panel{"identity": {}, "details": {}, "avatar": {}}
+	c.panels = map[string]*panel{"identity": {}, "details": {}, "level": {}, "xp": {}, "avatar": {}}
 	return user, c.next, nil
 }
 

@@ -192,6 +192,8 @@ func (api reboot) profilePart(ctx context.Context, s session, action string) pan
 		return 200
 	}
 	switch action {
+	case "level", "xp":
+		return api.experience(ctx, s, action)
 	case "identity":
 		var data struct {
 			User                                  []profile
