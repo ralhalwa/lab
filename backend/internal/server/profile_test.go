@@ -1,8 +1,11 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -108,5 +111,37 @@ func TestMapProgress(t *testing.T) {
 	}
 	if denied := cache.merge(details{}, false); denied.Projects != nil {
 		t.Fatal("unexpected progress")
+	}
+}
+
+func TestJoinedUsesCohortStart(t *testing.T) {
+	for _, tc := range []struct {
+		rows   string
+		status int
+	}{
+		{`[{"userId":42,"event":{"startAt":"2024-10-01T00:00:00Z"}}]`, 200},
+		{`[{"userId":43,"event":{"startAt":"2024-10-01T00:00:00Z"}}]`, 404},
+		{`[{"userId":42,"event":{"startAt":null}}]`, 404},
+		{`[]`, 404},
+	} {
+		api := reboot{&http.Client{Transport: imageTransport(func(r *http.Request) (*http.Response, error) {
+			var req struct {
+				Query     string
+				Variables map[string]string
+			}
+			if json.NewDecoder(r.Body).Decode(&req) != nil || req.Variables["login"] != "student" {
+				t.Fatal("missing profile login")
+			}
+			for _, field := range []string{"event_user(", "userLogin: { _eq: $login }", "/bahrain/bh-module", "order_by: {eventId: desc}", "limit: 1", "event { startAt }"} {
+				if !strings.Contains(req.Query, field) {
+					t.Fatalf("missing %s", field)
+				}
+			}
+			return upstream(200, `{"data":{"membership":`+tc.rows+`}}`)
+		})}}
+		got := api.profilePart(context.Background(), session{ID: 42, Login: "student"}, "joined")
+		if got.status != tc.status || (got.status == 200 && string(got.body) != `{"cohortStart":"2024-10-01T00:00:00Z"}`) {
+			t.Fatal(got.status, string(got.body))
+		}
 	}
 }

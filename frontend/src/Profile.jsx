@@ -203,7 +203,7 @@ function ProfileView({brand,page,student}) {
       </p>}
       {page === '#labs' ? <Labs/> : page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
-        <Portrait pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
+        <Portrait student={student} pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>
           <Experience level={level} xp={xp} pending={pending} failed={failed}/>
         </Activity>

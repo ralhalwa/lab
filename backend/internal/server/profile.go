@@ -15,11 +15,13 @@ query GetUserForTaskflow($login: String!) {
  }
 ` + cohortFields + `}`
 
-const cohortFields = ` myModuleEvents: event_user(
-   where: {
+const moduleMembership = `where: {
      userLogin: { _eq: $login }
      event: { path: { _eq: "/bahrain/bh-module" } }
-   }
+   }`
+
+const cohortFields = ` myModuleEvents: event_user(
+   ` + moduleMembership + `
    order_by: [{ eventId: asc }]
  ) { eventId }
  allModuleCohortEvents: event_user(
@@ -208,6 +210,27 @@ func (api reboot) profilePart(ctx context.Context, s session, action string) pan
 		return api.curriculum(ctx, s)
 	case "level", "xp":
 		return api.experience(ctx, s, action)
+	case "joined":
+		// Match cohort()'s highest event ID, even when an older event has a later start.
+		var data struct {
+			Membership []struct {
+				UserID int
+				Event  struct{ StartAt string }
+			}
+		}
+		if status := query(`query CohortStart($login: String!) {
+			membership: event_user(
+				`+moduleMembership+`
+				order_by: {eventId: desc}
+				limit: 1
+			) { userId event { startAt } }
+		}`, &data); status != 200 {
+			return panelResponse{status: status}
+		}
+		if len(data.Membership) != 1 || data.Membership[0].UserID != s.ID || data.Membership[0].Event.StartAt == "" {
+			return panelResponse{status: 404}
+		}
+		return jsonPanel(map[string]string{"cohortStart": data.Membership[0].Event.StartAt})
 	case "identity":
 		var data struct {
 			User                                  []profile

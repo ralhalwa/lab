@@ -209,7 +209,7 @@ type studentView struct {
 
 func (api reboot) studentProfile(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, login, part string) {
 	switch part {
-	case "details", "curriculum", "level", "xp":
+	case "joined", "details", "curriculum", "level", "xp":
 	default:
 		w.WriteHeader(400)
 		return

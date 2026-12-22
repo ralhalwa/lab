@@ -74,7 +74,7 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 					return
 				}
 			}
-		case "labs", "save-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "identity", "details", "curriculum", "level", "xp":
+		case "labs", "save-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)
