@@ -259,3 +259,14 @@
 .student-identity .portrait h2 {display:none}
 .student-identity .login-close {z-index:2;top:10px;right:10px;border-radius:50%;background:#0c101ace}
 .student-identity .poster-body {border-color:#77e9ce66}
+
+@media (prefers-reduced-motion:no-preference) {
+  .student-identity[open]::backdrop {animation:identity-dim 260ms ease-out}
+  .student-identity[open] .poster-body::after {
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(112deg,transparent 26%,#77e9ce15 39%,#fff4 46%,#bc91fc22 51%,transparent 67%);
+    animation:identity-glint 520ms 165ms ease-out both;
+  }
+}
+@keyframes identity-dim {from {opacity:0} to {opacity:1}}
+@keyframes identity-glint {from {transform:translateX(-100%)} to {transform:translateX(100%)}}

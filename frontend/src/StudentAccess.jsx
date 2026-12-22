@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react'
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import Portrait from './Portrait.jsx'
 import {useAuth} from './auth.jsx'
 import {fetchRebootAvatar, getCachedRebootAvatar} from './lib/rebootAvatars.ts'
@@ -59,12 +59,35 @@ function Match({student,onClick,remove,disabled,label}) {
   </button>
 }
 
-function StudentCard({login,onClose}) {
+function StudentCard({login,origin,onClose}) {
   const dialog = useRef(null)
   const [photo,setPhoto] = useState(()=>getCachedRebootAvatar(login))
   const [card,setCard] = useState(null)
+  useLayoutEffect(()=>{
+    const panel = dialog.current
+    panel.showModal()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !panel.animate) return
+
+    const bounds = panel.getBoundingClientRect()
+    const x = origin.left + origin.width / 2 - bounds.left - bounds.width / 2
+    const y = origin.top + origin.height / 2 - bounds.top - bounds.height / 2
+    const side = x < 0 ? -1 : 1
+    const turn = panel.animate([
+      {
+        transform:`translate(${x}px,${y}px) perspective(1100px) rotateY(${side*78}deg) rotateZ(${side*9}deg) scale(.22)`,
+        opacity:0, easing:'cubic-bezier(.22,.72,.25,1)'
+      },
+      {
+        offset:.72, opacity:1,
+        transform:`translate(0,0) perspective(1100px) rotateY(${-side*5}deg) rotateZ(${-side}deg) scale(1.015)`,
+        easing:'ease-out'
+      },
+      {transform:'translate(0,0) perspective(1100px) rotateY(0deg) rotateZ(0deg) scale(1)',opacity:1}
+    ], 540)
+    return ()=>turn.cancel()
+  },[origin])
+
   useEffect(()=>{
-    dialog.current.showModal()
     const controller = new AbortController()
     const {signal} = controller
     fetchRebootAvatar(login).then(url=>{if (!signal.aborted) setPhoto(url)})
@@ -87,7 +110,7 @@ function StudentCard({login,onClose}) {
 
 export default function StudentAccess() {
   const dialog = useRef(null)
-  const [activeLogin,setActiveLogin] = useState(null)
+  const [activeCard,setActiveCard] = useState(null)
   const [success,setSuccess] = useState('')
   const [input,setInput] = useState('')
   const [matches,setMatches] = useState([])
@@ -216,12 +239,12 @@ export default function StudentAccess() {
       {names && !names.length && <p>Add your first student to get started.</p>}
       {names?.length > 0 && !visible.length && <p>No matching students. Try another username.</p>}
     </div>
-    {activeLogin && <StudentCard key={activeLogin} login={activeLogin} onClose={()=>setActiveLogin(null)}/>}
+    {activeCard && <StudentCard {...activeCard} onClose={()=>setActiveCard(null)}/>}
     {visible && <ul className="student-grid" aria-label="Students">
       {visible.map(login=><li key={login}>
         <div className="poster-body student-pass">
           <button className="pass-photo" aria-haspopup="dialog" aria-label={'View identity of @'+login}
-            onClick={()=>setActiveLogin(login)}>
+            onClick={event=>setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})}>
             <StudentAvatar login={login}/>
           </button>
           <div className="pass-label">
