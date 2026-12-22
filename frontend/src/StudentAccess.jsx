@@ -2,7 +2,7 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import Portrait from './Portrait.jsx'
 import {useAuth} from './auth.jsx'
 import {fetchRebootAvatar, getCachedRebootAvatar} from './lib/rebootAvatars.ts'
-import {Plus, X, Search, RotateCw} from 'lucide-react'
+import {ArrowUpRight, Plus, X, Search, RotateCw} from 'lucide-react'
 
 async function request(action,body,signal) {
   const response = await fetch('/api/auth/'+action, {
@@ -101,8 +101,11 @@ function StudentCard({login,origin,onClose}) {
     onClose={onClose} onClick={e=>{if (e.target===dialog.current) dialog.current.close()}}>
     <div>
       <button className="login-close" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button>
+      <a className="identity-link" href={'#users/'+encodeURIComponent(login)}>
       <Portrait user={{login,firstName:card?.firstName,lastName:card?.lastName}}
         photo={photo} gender={card?.gender} cohort={card?.cohort} pending={card===null}/>
+      <span>View profile <ArrowUpRight size={17}/></span>
+      </a>
       {card===false && <p role="status">Couldn’t load student details. Close and try again.</p>}
     </div>
   </dialog>
@@ -247,10 +250,10 @@ export default function StudentAccess() {
             onClick={event=>setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})}>
             <StudentAvatar login={login}/>
           </button>
-          <div className="pass-label">
+          <a className="pass-label" href={'#users/'+encodeURIComponent(login)} aria-label={'Open profile of @'+login}>
             <span className="poster-tab">Student</span>
             <strong><span>@</span>{login}</strong>
-          </div>
+          </a>
           <span className="pass-stub" aria-hidden="true">Reboot01</span>
         </div>
       </li>)}

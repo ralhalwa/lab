@@ -2,7 +2,7 @@ import Portrait from './Portrait.jsx'
 import StudentAccess from './StudentAccess.jsx'
 import ProjectMap from './ProjectMap.jsx'
 import React, {useEffect, useState} from 'react'
-import {RotateCw, LogOut, LayoutDashboard, UsersRound} from 'lucide-react'
+import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, UsersRound} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {useSiteSettings} from './useSiteSettings.js'
 import Background from './Background.jsx'
@@ -13,22 +13,22 @@ import {fetchPart, applyPart} from './profileData.js'
 
 const panels = ['identity','details','level','xp','curriculum']
 
-function useProfile(user) {
+function useProfile(user,student) {
   const [parts,setParts] = useState({pending:panels, failed:[]})
-  const [photo,setPhoto] = useState(() => getCachedRebootAvatar())
+  const [photo,setPhoto] = useState(() => getCachedRebootAvatar(student))
   useEffect(() => {
     const controller = new AbortController()
     setParts(prev => ({...prev, pending:panels, failed:[]}))
-    fetchRebootAvatar().then(url => {
+    fetchRebootAvatar(student).then(url => {
       if (!controller.signal.aborted) setPhoto(url)
     })
     for (const part of panels) {
-      fetchPart(part,controller.signal).then(value => {
+      fetchPart(part,controller.signal,student).then(value => {
         if (!controller.signal.aborted) setParts(prev => applyPart(prev,part,value))
       })
     }
     return () => controller.abort()
-  },[user])
+  },[user,student])
   return {...parts, avatar:photo}
 }
 
@@ -146,16 +146,27 @@ function WorkspaceNav({page,avatar,user}) {
 
 export default function Profile({brand,page}) {
   const {user,isAdmin} = useAuth()
-  const restricted = page === '#users' && !isAdmin
+  const viewing = page.startsWith('#users/')
+  let student = ''
+  if (viewing) {
+    try { student = decodeURIComponent(page.slice(7)) } catch { student = '' }
+  }
+  const restricted = (page === '#users' || viewing) && !isAdmin
   useEffect(()=>{if (restricted) location.replace('#app')},[restricted])
   if (restricted) return null
-  return <ProfileView key={user.id ?? user.login} brand={brand} page={page}/>
+  if (viewing && !student) return <a href="#users">Back to students</a>
+  return <ProfileView key={JSON.stringify([user.id ?? user.login,student])} student={student} brand={brand} page={page}/>
 }
 
-function ProfileView({brand,page}) {
+function ProfileView({brand,page,student}) {
   const {user,refreshUser,logout,restoreError,nextSync} = useAuth()
   const settings = useSiteSettings()
-  const {identity,details,level,xp,curriculum,avatar,pending,failed} = useProfile(user)
+  const {identity,details,level,xp,curriculum,avatar,pending,failed} = useProfile(user,student)
+  const [ownPhoto,setOwnPhoto] = useState(()=>getCachedRebootAvatar())
+  useEffect(()=>{
+    if (student) fetchRebootAvatar().then(setOwnPhoto)
+  },[student,user])
+  const target = student ? {login:student} : user
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
   const loading = pending.length > 0
@@ -167,12 +178,17 @@ function ProfileView({brand,page}) {
   return <div className="site profile" style={{'--lab-background-cycle':settings.backgroundCycleSeconds+'s'}} data-background-motion={settings.backgroundMotionEnabled?'on':'off'}>
     <Background settings={settings}/>
     <header className="site-header wrap">{brand}
-      <WorkspaceNav page={page} avatar={avatar} user={user}/>
+      <WorkspaceNav page={student ? '#users' : page} avatar={student ? ownPhoto : avatar} user={user}/>
       <button className="button button-secondary" disabled={busy} onClick={()=>run(logout)}>Log out <LogOut size={16}/></button>
     </header>
     {page === '#dashboard' ? <main aria-label="Dashboard">
       {error && <p className="wrap" role="alert">Log out failed. Please retry.</p>}
     </main> : <main className="wrap">
+      {student && <div className="profile-title student-heading">
+        <h1>Student <span>Profile.</span></h1>
+        <a className="text-link" href="#users"><ArrowLeft size={17}/> Back to students</a>
+      </div>}
+      {student && !pending.includes('identity') && !identity && <p className="profile-warning" role="status">Couldn’t load this student’s identity.</p>}
       {page === '#app' && <div className="profile-title">
         <h1>My <span>Space.</span></h1>
         <div className="sync-controls">
@@ -185,12 +201,12 @@ function ProfileView({brand,page}) {
       </p>}
       {page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
-        <Portrait pending={pending.includes('identity') && !identity} user={{...user,...identity?.user}} photo={avatar} gender={details?.gender} cohort={identity?.cohort}/>
+        <Portrait pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>
           <Experience level={level} xp={xp} pending={pending} failed={failed}/>
         </Activity>
       </div>}
-      {page === '#app' && <ProjectMap curriculum={curriculum} loading={pending.includes('curriculum')} history={xp?.history} project={details?.project} projects={details?.projects}/>}
+      {(student || page === '#app') && <ProjectMap curriculum={curriculum} loading={pending.some(part=>['curriculum','details','xp'].includes(part))} history={xp?.history} project={details?.project} projects={details?.projects}/>}
       <div className="hero-bottom"><span>THE LAB / REBOOT01</span><span className="bottom-line"/>
         <span role="status">{error ? 'Log out failed. Please retry.' : restoreError ? 'Unable to refresh.' : 'YOUR JOURNEY. YOUR PACE.'}</span>
       </div>

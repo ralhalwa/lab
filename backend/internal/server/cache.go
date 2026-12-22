@@ -13,10 +13,11 @@ const syncInterval = 6 * time.Hour
 // A generation belongs to one authenticated session. A new generation replaces
 // the entire panel map so in-flight older requests cannot populate the new one.
 type profileCache struct {
-	mu     sync.Mutex
-	user   profile
-	next   time.Time
-	panels map[string]*panel
+	mu      sync.Mutex
+	user    profile
+	next    time.Time
+	panels  map[string]*panel
+	student *studentView
 }
 
 type panel struct {

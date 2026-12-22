@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 )
 
 const searchStudents = `query SearchStudents($pattern:String!){
@@ -26,6 +27,7 @@ func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql
 	if action != "students" {
 		var input struct {
 			Identifier string
+			Panel      string
 			Selected   []struct {
 				ID    int
 				Login string
@@ -33,6 +35,10 @@ func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql
 		}
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&input) != nil {
 			w.WriteHeader(400)
+			return
+		}
+		if action == "student-profile" {
+			api.studentProfile(w, r, db, s, input.Identifier, input.Panel)
 			return
 		}
 		if action == "student-card" {
@@ -191,4 +197,59 @@ func (api reboot) studentCard(w http.ResponseWriter, r *http.Request, db *sql.DB
 		"firstName": u.FirstName, "lastName": u.LastName, "gender": gender(u.Attrs),
 		"cohort": cohort(data.MyModuleEvents, data.AllModuleCohortEvents),
 	})
+}
+
+// Keep just the last viewed student per admin session, separate from the admin's panels.
+type studentView struct {
+	id     int
+	login  string
+	cache  profileCache
+	recent recentDetails
+}
+
+func (api reboot) studentProfile(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, login, part string) {
+	switch part {
+	case "details", "curriculum", "level", "xp":
+	default:
+		w.WriteHeader(400)
+		return
+	}
+	var id int
+	err := db.QueryRowContext(r.Context(), "SELECT reboot_id FROM students WHERE login = ?", login).Scan(&id)
+	if err == sql.ErrNoRows {
+		w.WriteHeader(404)
+		return
+	}
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+
+	s.Cache.mu.Lock()
+	view := s.Cache.student
+	if view == nil || view.id != id || view.login != login {
+		view = &studentView{id: id, login: login}
+		s.Cache.student = view
+	}
+	s.Cache.mu.Unlock()
+
+	target := session{ID: id, Token: s.Token, Expires: s.Expires, Cache: &view.cache, Recent: &view.recent}
+	user, _, err := view.cache.sync(time.Now(), false, func() (profile, error) {
+		return api.currentUser(r.Context(), target)
+	})
+	if err == invalidToken {
+		w.WriteHeader(401)
+		return
+	}
+	if err != nil || user.Login == "" {
+		w.WriteHeader(502)
+		return
+	}
+	if user.ID != id || user.Login != login {
+		w.WriteHeader(404)
+		return
+	}
+	if status := api.servePanel(r.Context(), w, target, part); status != 200 {
+		w.WriteHeader(status)
+	}
 }

@@ -270,3 +270,17 @@
 }
 @keyframes identity-dim {from {opacity:0} to {opacity:1}}
 @keyframes identity-glint {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
+
+.student-pass .pass-photo {position:relative;z-index:1}
+.student-pass .pass-label::after {content:'';position:absolute;inset:0}
+.student-pass:focus-within {border-color:var(--teal)}
+.identity-link {display:block;position:relative;color:inherit}
+.identity-link > span {
+  position:absolute;right:16px;bottom:11px;display:flex;align-items:center;gap:5px;
+  color:var(--ice);font:13px var(--body);
+}
+.identity-link:hover > span {color:var(--teal)}
+.identity-link:focus-visible {outline-offset:-3px;border-radius:18px}
+.student-heading {flex-wrap:wrap;gap:20px}
+.student-heading a {display:flex;align-items:center;gap:8px}
+@media(max-width:380px){.identity-link > span {position:static;justify-content:center;padding:12px}}

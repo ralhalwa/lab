@@ -69,7 +69,7 @@ export default function ProjectMap({curriculum,loading,history,project,projects}
   }))
   const total = counted.reduce((sum,b)=>sum+b.names.length,0)
   const done = counted.reduce((sum,b)=>sum+b.done,0)
-  const known = Boolean(projects)
+  const known = Boolean(projects) || Array.isArray(history) || done > 0
   return <section className="profile-layout map-section" aria-labelledby="map-title">
     <div className="map-summary">
       <h2 id="map-title">Project map</h2>
@@ -84,7 +84,7 @@ export default function ProjectMap({curriculum,loading,history,project,projects}
           </div>
         </div>
       )}
-      <p>{known ? 'Select a star to see project details.' : 'Project totals unavailable.'}</p>
+      <p>{known ? 'Select a star to see project details.' : loading ? 'Loading progress…' : 'Project totals unavailable.'}</p>
     </div>
     <div className={list ? 'project-map map-list' : 'project-map'}>
     <svg className="map-orbits" viewBox="0 0 1200 960" aria-hidden="true">

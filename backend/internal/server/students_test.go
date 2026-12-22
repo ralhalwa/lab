@@ -34,6 +34,15 @@ func TestStudentAccess(t *testing.T) {
 			Variables map[string]any
 		}
 		json.NewDecoder(r.Body).Decode(&q)
+		if strings.Contains(q.Query, "GetCurrentUser") && q.Variables["id"] == float64(2) {
+			return upstream(200, `{"data":{"user":[{"id":2,"login":"learner"}]}}`)
+		}
+		if strings.Contains(q.Query, "StudentLevel") {
+			if !strings.Contains(q.Query, "userId: {_eq: 2}") {
+				t.Fatal("wrong profile target")
+			}
+			return upstream(200, `{"data":{"transaction":[{"amount":42}]}}`)
+		}
 		if q.Query == studentCardQuery {
 			if q.Variables["login"] != "learner" {
 				t.Fatal("unexpected card lookup")
@@ -71,7 +80,7 @@ func TestStudentAccess(t *testing.T) {
 	mux := http.NewServeMux()
 	registerSessionRoutes(mux, db, api)
 	call := func(action, key string, c *http.Cookie, want int) *http.Cookie {
-		body, _ := json.Marshal(map[string]any{"identifier": key, "password": "test", "isAdmin": true})
+		body, _ := json.Marshal(map[string]any{"identifier": key, "panel": "level", "password": "test", "isAdmin": true})
 		if action == "add-student" && strings.HasPrefix(key, "[") {
 			body = []byte(`{"selected":` + key + `}`)
 		}
@@ -87,6 +96,9 @@ func TestStudentAccess(t *testing.T) {
 		}
 		if action == "search-students" && want == 200 && !strings.Contains(w.Body.String(), `"login":"learner"`) {
 			t.Fatal("no suggestions")
+		}
+		if action == "student-profile" && want == 200 && !strings.Contains(w.Body.String(), "42") {
+			t.Fatal("missing student level")
 		}
 		if action == "student-card" && want == 200 && strings.TrimSpace(w.Body.String()) != `{"cohort":2,"firstName":"Test","gender":"female","lastName":""}` {
 			t.Fatal("unexpected card fields")
@@ -121,6 +133,9 @@ func TestStudentAccess(t *testing.T) {
 	call("add-student", first, admin, 201)
 	call("add-student", first, admin, 409)
 	student := call("login", "learner", nil, 200)
+	call("student-profile", "learner", student, 403)
+	call("student-profile", "second", admin, 404)
+	call("student-profile", "learner", admin, 200)
 	call("student-card", "learner", student, 403)
 	call("student-card", "second", admin, 404)
 	call("student-card", "learner", admin, 200)

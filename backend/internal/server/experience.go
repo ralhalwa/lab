@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// Only the integer ID from the authenticated session is interpolated.
+// Only the integer ID from the session or verified roster is interpolated.
 // A GraphQL integer literal can be coerced to the schema's ID scalar.
 const levelQuery = `query StudentLevel {
  transaction(where: {userId: {_eq: %d}, type: {_eq: "level"},
