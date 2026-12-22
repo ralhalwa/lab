@@ -1,0 +1,134 @@
+/* Atmospheric page background. Set --lab-background-cycle to change speed. */
+.site {
+  --lab-background-cycle: 96s;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: #0b0b0c;
+}
+.lab-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.lab-background__texture {
+  position: absolute;
+  inset: -4%;
+  background: #0b0b0c url('/images/lab-background.png') center / 100% 100% no-repeat;
+  /* Only the decorative layer moves. Text, cards, buttons and art are stationary. */
+  transform: translate3d(-0.7%, -0.45%, 0) scale(1.012);
+  transform-origin: center;
+  animation: lab-background-drift calc(var(--lab-background-cycle) / 4) ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes lab-background-drift {
+  0%, 100% { transform: translate3d(-0.7%, -0.45%, 0) scale(1.012); }
+  50%      { transform: translate3d(0.8%, 0.48%, 0) scale(1.035); }
+}
+/* Keep the existing hero composition but reveal the common page background. */
+.site .hero-stage { background: rgba(9,10,14,.09); }
+.site .hero-fade {
+  background: linear-gradient(90deg,rgba(9,10,14,.42) 0%,rgba(9,10,14,.26) 33%,transparent 59%),
+              linear-gradient(0deg,rgba(9,10,14,.76) 0%,transparent 27%);
+}
+@media (max-width:760px) {
+  .site .hero-fade {
+    background: linear-gradient(180deg,rgba(9,10,14,.18) 0%,rgba(9,10,14,.07) 45%,transparent 63%,rgba(9,10,14,.84) 100%);
+  }
+}
+
+/* Independent pools of light skim the edges of the wireframe. */
+.lab-glow {
+  position: absolute;
+  width: max(65%, 440px);
+  height: 760px;
+  background: radial-gradient(ellipse closest-side,
+    rgb(var(--light) / .36), rgb(var(--light) / .16) 36%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: lab-bloom calc(var(--lab-background-cycle) / 12) ease-in-out infinite alternate;
+}
+.lab-glow--mint {
+  --light: 0 255 205;
+  --travel: 11%, 21%;
+  top: -300px;
+  left: -29%;
+}
+.lab-glow--violet {
+  --light: 175 24 255;
+  --travel: -12%, -18%;
+  top: 310px;
+  right: -30%;
+  animation-delay: -5s;
+}
+.lab-glow--blue {
+  --light: 58 105 255;
+  --travel: 14%, 8%;
+  top: 48px;
+  left: 33%;
+  width: 48%;
+  height: 560px;
+  animation-delay: -2s;
+  animation-duration: calc(var(--lab-background-cycle) / 8);
+}
+@keyframes lab-bloom {
+  from { transform: translate(0, 0) scale(.93); opacity: .62; }
+  to { transform: translate(var(--travel)) scale(1.1); opacity: 1; }
+}
+.lab-stars {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 800px;
+  color: #aaffea;
+}
+.lab-stars i {
+  position: absolute;
+  width: 14px;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 4px currentColor);
+  animation: lab-shimmer calc(var(--lab-background-cycle) / 16) ease-in-out infinite;
+}
+.lab-stars i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  clip-path: polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);
+}
+.lab-stars i:nth-child(1) { left: 5%; top: 35%; animation-delay: -2s; }
+.lab-stars i:nth-child(2) { left: 34%; top: 21%; width: 10px; }
+.lab-stars i:nth-child(3) { left: 41%; top: 31%; animation-delay: -4s; }
+.lab-stars i:nth-child(4) { left: 61%; top: 18%; width: 9px; animation-delay: -1s; }
+.lab-stars i:nth-child(5) { right: 5%; top: 52%; color: #da90ff; animation-delay: -3s; }
+.lab-stars i:nth-child(6) { right: 8%; top: 79%; width: 9px; color: #da90ff; animation-delay: -5s; }
+@keyframes lab-shimmer {
+  0%, 100% { opacity: .23; transform: scale(.55); }
+  50% { opacity: .93; transform: translateY(-6px) scale(1); }
+}
+@media (max-width: 760px) {
+  .lab-glow--mint { left: -260px; }
+  .lab-glow--violet { right: -270px; }
+  .lab-glow--blue { top: 350px; left: 20%; }
+  .lab-stars i:nth-child(-n+4) { display: none; }
+}
+.site[data-background-motion="off"] .lab-background * {
+  animation: none;
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-background * {
+    animation: none;
+    will-change: auto;
+  }
+}
+.lab-background__texture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.site[data-background-motion="off"] .lab-background__texture canvas { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lab-background__texture canvas { display: none; }
+}

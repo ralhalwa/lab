@@ -1,0 +1,105 @@
+# THE LAB.
+
+A single integrated project: React frontend, Go HTTP backend and SQLite database. It retains the original landing layout, logo, photo, typography and components. Only the background design changed: a spark-free, subtle wireframe texture with a 96-second drift.
+
+## First-time development setup
+
+Install the Go compiler and Node.js with npm, and confirm that these tools are on your PATH:
+
+```sh
+go version
+node --version
+npm --version
+```
+
+From the project root (for example, `~/Desktop/lab` on your Mac):
+
+```sh
+bash scripts/setup.sh
+bash scripts/dev.sh
+```
+
+Open **http://127.0.0.1:5173** to develop the React app. Go runs on port 8080 and Vite proxies API calls to it, so no CORS setup is needed. React changes hot-reload automatically; restart the script after changing Go code. Ctrl+C stops both processes. SQLite creates its local database automatically.
+
+## Run the entire application
+
+Prerequisites: Go 1.27.5 or compatible newer Go toolchain, Node.js 24 LTS and npm. SQLite is included through the pure-Go `modernc.org/sqlite` package, so no separate database server or SQLite CLI is required.
+
+On macOS or Linux, from the project root:
+
+```sh
+bash scripts/run.sh
+```
+
+Open **http://127.0.0.1:8080**. The script installs frontend dependencies if needed, builds React, compiles Go, and serves the API and frontend together. The first start creates `backend/data/lab.db`. Stop the server with Ctrl+C.
+
+## Development with hot reload
+
+Open two terminals at the project root.
+
+```sh
+# Terminal 1
+cd backend
+go run -buildvcs=false ./cmd/lab
+```
+
+```sh
+# Terminal 2
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the Vite URL (typically http://127.0.0.1:5173). Vite forwards `/api` requests to Go on port 8080. The same-origin production server does not need permissive CORS rules.
+
+## Project structure
+
+```text
+frontend/
+  src/
+    main.jsx              React landing page
+    useSiteSettings.js    Read configuration from the Go API
+    background.css        Slow, accessible background animation
+    styles.css            Existing responsive component styles
+    tokens.css            Design tokens and fonts
+  public/images/          Original photo and spark-free texture
+backend/
+  cmd/lab/main.go          HTTP application entry point
+  internal/database/      SQLite setup, migrations and settings query
+  internal/server/        API routes and static React serving
+  data/lab.db              Created at startup (not committed)
+scripts/
+  setup.sh                Install Go modules and npm dependencies
+  dev.sh                  Start React and Go development servers
+  run.sh                  Build and start the full project
+  check.sh                Run checks and frontend build
+design/                   Visual reference and historical handoff notes
+```
+
+## API and database
+
+| Endpoint | Function |
+|---|---|
+| GET /api/health | Confirms SQLite is reachable |
+| GET /api/site-config | Reads the settings row directly from SQLite |
+
+The initial configuration response is:
+```json
+{"backgroundCycleSeconds":96,"backgroundMotionEnabled":true}
+```
+
+SQLite migrations automatically create `schema_migrations` and the single-row `site_settings` table. A restart does not overwrite saved settings. The public API is read-only; no admin or write route is exposed. Update settings through an authorized local SQLite tool if desired. The allowed animation range is 30–300 seconds. The frontend uses the approved 96-second fallback when the API cannot be reached; the user's reduced-motion preference always disables animation.
+
+Local environment variables: `LAB_ADDR` (default 127.0.0.1:8080), `LAB_DB_PATH` (script defaults to backend/data/lab.db), and `LAB_STATIC_DIR` (set to built React files by the run script).
+
+## Verify
+
+```sh
+bash scripts/check.sh
+```
+
+The tests check SQLite initialization, migration from the earlier database schema, settings persistence, validation, API routes and static file serving.
+
+## Scope
+
+This is the functional project foundation, not a production student-monitoring system. Student access remains an explicit coming-soon dialog. Authentication, roles, student data and tracking are not implemented. Confirm privacy requirements and permission to publish the supplied photo before deploying.

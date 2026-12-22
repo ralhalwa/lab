@@ -1,0 +1,91 @@
+// Package database owns SQLite connections, site settings and schema migrations.
+// No student tables or personal data are created at this stage.
+package database
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+// SiteSettings is the public, non-personal configuration consumed by React.
+type SiteSettings struct {
+	BackgroundCycleSeconds  int  `json:"backgroundCycleSeconds"`
+	BackgroundMotionEnabled bool `json:"backgroundMotionEnabled"`
+}
+
+func Open(path string) (*sql.DB, error) {
+	if path == "" {
+		return nil, fmt.Errorf("empty database path")
+	}
+	if path != ":memory:" {
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return nil, fmt.Errorf("create database directory: %w", err)
+		}
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, err
+	}
+	// A single connection keeps connection-level PRAGMAs consistent.
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	for _, stmt := range []string{
+		"PRAGMA foreign_keys = ON",
+		"PRAGMA busy_timeout = 5000",
+		"PRAGMA journal_mode = WAL",
+	} {
+		if _, err = db.ExecContext(ctx, stmt); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("configure SQLite: %w", err)
+		}
+	}
+	if err = migrate(ctx, db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate SQLite: %w", err)
+	}
+	return db, nil
+}
+
+// migrate is idempotent, atomic, and preserves existing settings on restart.
+func migrate(ctx context.Context, db *sql.DB) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, stmt := range []string{
+		"CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (1)",
+		`CREATE TABLE IF NOT EXISTS site_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      background_cycle_seconds INTEGER NOT NULL CHECK (typeof(background_cycle_seconds) = 'integer' AND background_cycle_seconds BETWEEN 30 AND 300),
+      background_motion_enabled INTEGER NOT NULL CHECK (background_motion_enabled IN (0, 1))
+    )`,
+		"INSERT OR IGNORE INTO site_settings (id, background_cycle_seconds, background_motion_enabled) VALUES (1, 96, 1)",
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (2)",
+	} {
+		if _, err := tx.ExecContext(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func ReadSiteSettings(ctx context.Context, db *sql.DB) (SiteSettings, error) {
+	var settings SiteSettings
+	var motion int
+	err := db.QueryRowContext(ctx, "SELECT background_cycle_seconds, background_motion_enabled FROM site_settings WHERE id = 1").Scan(&settings.BackgroundCycleSeconds, &motion)
+	if err != nil {
+		return SiteSettings{}, err
+	}
+	settings.BackgroundMotionEnabled = motion == 1
+	return settings, nil
+}

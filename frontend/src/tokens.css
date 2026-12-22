@@ -1,0 +1,12 @@
+@font-face {font-family: "Barlow Condensed"; src: url("/fonts/BarlowCondensed_700Bold.ttf") format("truetype"); font-weight:700; font-display:swap;}
+@font-face {font-family: "Space Grotesk"; src: url("/fonts/SpaceGrotesk_400Regular.ttf") format("truetype"); font-weight:400; font-display:swap;}
+@font-face {font-family: "Space Grotesk"; src: url("/fonts/SpaceGrotesk_700Bold.ttf") format("truetype"); font-weight:700; font-display:swap;}
+@font-face {font-family: "DM Mono"; src: url("/fonts/DMMono_400Regular.ttf") format("truetype"); font-weight:400; font-display:swap;}
+:root {
+  --bg:#090A0E; --surface:#11141B; --surface-raised:#191D26; --stroke:#303742;
+  --text:#F3F6F3; --muted:#A5AFB9; --teal:#77E9CE; --ice:#C8E8F8; --violet:#BC91FC; --pink:#EC8DDA;
+  --danger:#FF9D9D; --warning:#F9D48C; --gradient:linear-gradient(105deg,#77E9CE 0%,#C8E8F8 43%,#BC91FC 100%);
+  --display:"Barlow Condensed", "Arial Narrow", sans-serif; --body:"Space Grotesk",sans-serif; --mono:"DM Mono",monospace;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px; --space-12:48px; --space-16:64px; --space-24:96px;
+  --radius-sm:8px; --radius-lg:20px; --radius-pill:999px; --focus:2px solid #77E9CE;
+}
