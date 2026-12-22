@@ -19,6 +19,7 @@ var invalidToken = errors.New("invalid token")
 var unavailable = errors.New("Reboot01 unavailable")
 
 type session struct {
+	Admin   bool           `json:"-"`
 	Cache   *profileCache  `json:"-"`
 	Recent  *recentDetails `json:"-"`
 	Login   string         `json:"-"`
@@ -73,6 +74,13 @@ func parseSession(token string) (session, error) {
 	}
 	hasura, _ := claims["https://hasura.io/jwt/claims"].(map[string]any)
 	s := session{Token: token, Expires: expires}
+	s.Admin = hasura["x-hasura-default-role"] == "admin"
+	roles, _ := hasura["x-hasura-allowed-roles"].([]any)
+	for _, role := range roles {
+		if role == "admin" {
+			s.Admin = true
+		}
+	}
 	for _, field := range []any{hasura["x-hasura-user-id"], claims["x-hasura-user-id"], claims["userId"], claims["user_id"], claims["id"], claims["sub"]} {
 		if s.ID = numericID(field); s.ID != 0 {
 			break

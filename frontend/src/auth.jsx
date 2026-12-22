@@ -18,6 +18,7 @@ async function request(action, body, force = false) {
     const messages = {
       400: 'Enter your username or email and password.',
       401: 'Invalid username or password.',
+      403: 'Your Reboot01 account doesn’t have access to The Lab yet. Ask an admin to add you.',
       429: 'Too many attempts. Please try again later.'
     }
     throw new Error(messages[response.status] || 'Could not reach Reboot01. Please try again.')
@@ -108,7 +109,7 @@ export function AuthProvider({children}) {
     location.replace('#login')
   }
 
-  return <AuthContext.Provider value={{user:session?.user ?? null, isAuthenticated:!!session,
+  return <AuthContext.Provider value={{isAdmin:session?.isAdmin === true, user:session?.user ?? null, isAuthenticated:!!session,
     isLoading, login, logout, refreshUser, restoreError, nextSync:session?.nextSync}}>{children}</AuthContext.Provider>
 }
 

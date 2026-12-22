@@ -1,5 +1,5 @@
 // Package database owns SQLite connections, site settings and schema migrations.
-// No student tables or personal data are created at this stage.
+
 package database
 
 import (
@@ -71,6 +71,13 @@ func migrate(ctx context.Context, db *sql.DB) error {
     )`,
 		"INSERT OR IGNORE INTO site_settings (id, background_cycle_seconds, background_motion_enabled) VALUES (1, 96, 1)",
 		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (2)",
+		`CREATE TABLE IF NOT EXISTS students (
+    reboot_id INTEGER PRIMARY KEY CHECK(reboot_id > 0),
+    login TEXT NOT NULL,
+    added_by INTEGER NOT NULL,
+    added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (3)",
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			return err

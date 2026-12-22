@@ -88,7 +88,7 @@ The initial configuration response is:
 {"backgroundCycleSeconds":96,"backgroundMotionEnabled":true}
 ```
 
-SQLite migrations automatically create `schema_migrations` and the single-row `site_settings` table. A restart does not overwrite saved settings. The public API is read-only; no admin or write route is exposed. Update settings through an authorized local SQLite tool if desired. The allowed animation range is 30–300 seconds. The frontend uses the approved 96-second fallback when the API cannot be reached; the user's reduced-motion preference always disables animation.
+SQLite migrations automatically create `schema_migrations` and the single-row `site_settings` table. A restart does not overwrite saved settings. Public settings are read-only. The authenticated Users tab manages the separate students table. Update settings through an authorized local SQLite tool if desired. The allowed animation range is 30–300 seconds. The frontend uses the approved 96-second fallback when the API cannot be reached; the user's reduced-motion preference always disables animation.
 
 Local environment variables: `LAB_ADDR` (default 127.0.0.1:8080), `LAB_DB_PATH` (script defaults to backend/data/lab.db), and `LAB_STATIC_DIR` (set to built React files by the run script).
 
@@ -108,11 +108,13 @@ This is the functional project foundation, not a production student-monitoring s
 
 Run `bash scripts/dev.sh` for Vite and Go, or `bash scripts/run.sh` for the combined build. Student sign-in works without the optional avatar credentials below. Static HTML previews cannot sign in. Serve the app over HTTPS outside loopback and forward /api to Go on the same origin. Allow outbound HTTPS to learn.reboot01.com. Do not enable request body or header logging on the proxy.
 
-The landing page and design preview remain public. Student access opens `/#login`. The protected `/#app` route restores the session before showing the profile. Go forwards the trimmed identifier and unchanged password to Reboot01 sign-in using Basic authentication. Only Reboot01 decides whether the credentials are valid. The app does not save passwords or check local accounts, roles, groups or enrollment.
+The landing page and design preview remain public. Student access opens `/#login`. The protected `/#app` route restores the session before showing the profile. Go forwards the trimmed identifier and unchanged password to Reboot01 sign-in using Basic authentication. Only Reboot01 decides whether the credentials are valid. The app does not store student passwords. After authentication, Go checks the Reboot01 Hasura default and allowed roles for `admin`. Admins can sign in immediately. Everyone else needs a matching Reboot01 ID in the SQLite `students` table before Go creates a session.
+
+The student list starts empty. Admins open `/#users`, search by partial username or email (two characters minimum), choose matches and confirm up to 25 students at once. Go rechecks every selected ID and username with the signed-in admin’s permissions and saves the matched ID, username, adding admin ID and timestamp. Both list and add requests require an admin session. The email is used only for the lookup. Keep the SQLite database on persistent storage.
 
 Go retains the returned JWT in process memory and sets an opaque HttpOnly, SameSite=Strict cookie scoped to /api. Secure is enabled except on plain HTTP loopback. Refreshes retain the session until logout, token expiry or a Go restart. Run one backend instance with this in-memory store. Logout clears the local session only.
 
-The server uses the Hasura user ID or a numeric fallback claim to query only the matching Reboot01 profile. Restricted fields and unavailable profile data do not block login. The JWT is never accepted from a browser as proof of identity. The client receives the profile and expiry only.
+The server uses the Hasura user ID or a numeric fallback claim to query only the matching Reboot01 profile. Restricted fields and unavailable profile data do not block login. The JWT is never accepted from a browser as proof of identity. The session response includes the profile, admin flag, expiry and next sync time.
 
 The profile loads identity, project details and avatar separately from the same Go session. The server derives the username from the authenticated ID lookup and forwards only the requested display fields. The avatar endpoint streams a validated image type with no browser-visible storage URL. The cohort label uses sorted distinct module event IDs. When only the user's own events are visible, the global rank is ambiguous and the label stays unavailable. If upstream permissions silently hide some other cohorts, the supplied queries cannot independently verify completeness.
 

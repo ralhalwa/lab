@@ -1,6 +1,7 @@
+import StudentAccess from './StudentAccess.jsx'
 import ProjectMap from './ProjectMap.jsx'
 import React, {useEffect, useState} from 'react'
-import {Mars, Venus, NonBinary, RotateCw, LogOut, LayoutDashboard, UsersRound, Search} from 'lucide-react'
+import {Mars, Venus, NonBinary, RotateCw, LogOut, LayoutDashboard, UsersRound} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {useSiteSettings} from './useSiteSettings.js'
 import Background from './Background.jsx'
@@ -147,13 +148,14 @@ const sections = [
 ]
 
 function WorkspaceNav({page,avatar,user}) {
+  const {isAdmin} = useAuth()
   const [broken,setBroken] = useState(null)
   const initials = ([user.firstName?.[0],user.lastName?.[0]].join('') || user.login?.slice(0,2) || '–').toUpperCase()
   useEffect(() => {
     window.scrollTo({top:0, behavior:'instant'})
   }, [page])
   return <nav className="workspace-nav" aria-label="Student workspace">
-    {sections.map(([href,label,Icon]) =>
+    {sections.filter(([href])=>isAdmin || href !== '#users').map(([href,label,Icon]) =>
       <a key={href} href={href} aria-current={page === href ? 'page' : undefined}>
         <Icon size={17} strokeWidth={1.65} aria-hidden="true"/>{label}
       </a>
@@ -167,45 +169,11 @@ function WorkspaceNav({page,avatar,user}) {
   </nav>
 }
 
-function UserLookup({user, avatar}) {
-  const [search,setSearch] = useState('')
-  const [result,setResult] = useState(null)
-  const [busy,setBusy] = useState(false)
-  const login = search.trim().replace(/^@/, '').trim()
-  async function lookup(event) {
-    event.preventDefault()
-    if (!login || busy) return
-    setBusy(true)
-    const photo = await fetchRebootAvatar(login)
-    setResult({login,photo})
-    setBusy(false)
-  }
-  return <div className="user-lookup">
-    <form onSubmit={lookup}>
-      <label htmlFor="student-login">Find a student photo by exact Reboot01 username</label>
-      <div>
-        <input id="student-login" value={search} placeholder="@username" maxLength={256}
-          autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          onChange={e=>{setSearch(e.target.value);setResult(null)}} disabled={busy}/>
-        <button className="button button-secondary" disabled={!login || busy}>
-          <Search size={16}/>{busy ? 'Searching…' : 'Search'}
-        </button>
-      </div>
-    </form>
-    <div role="status">
-      {result && !result.photo && <p>No photo available to you for @{result.login}.</p>}
-      {result?.photo && result.login !== user.login && <div className="student-row">
-        <img src={result.photo} alt=""/>@{result.login}
-      </div>}
-    </div>
-    <a className="student-row" href="#app">
-      {avatar && <img src={avatar} alt=""/>}@{user.login}<small>Your profile ↗</small>
-    </a>
-  </div>
-}
-
 export default function Profile({brand,page}) {
-  const {user} = useAuth()
+  const {user,isAdmin} = useAuth()
+  const restricted = page === '#users' && !isAdmin
+  useEffect(()=>{if (restricted) location.replace('#app')},[restricted])
+  if (restricted) return null
   return <ProfileView key={user.id ?? user.login} brand={brand} page={page}/>
 }
 
@@ -230,17 +198,17 @@ function ProfileView({brand,page}) {
     {page === '#dashboard' ? <main aria-label="Dashboard">
       {error && <p className="wrap" role="alert">Log out failed. Please retry.</p>}
     </main> : <main className="wrap">
-      <div className="profile-title">
-        <h1> {page === '#app' ? <>My <span>Space.</span></> : <>Users<span>.</span></>}</h1>
+      {page === '#app' && <div className="profile-title">
+        <h1>My <span>Space.</span></h1>
         <div className="sync-controls">
           {nextSync && <small>Next sync {new Date(nextSync).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small>}
           <button disabled={busy || loading} onClick={()=>run(() => refreshUser(true))}><RotateCw size={16}/> {loading?'Updating…':'Refresh'}</button>
         </div>
-      </div>
+      </div>}
       {page === '#app' && failed.includes('identity') && <p className="profile-warning" role="status">
         Couldn’t update your identity. Try Refresh again.
       </p>}
-      {page === '#users' ? <UserLookup key={nextSync} user={user} avatar={avatar}/> :
+      {page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
         <Portrait pending={pending.includes('identity') && !identity} user={{...user,...identity?.user}} photo={avatar} gender={details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>
