@@ -1,3 +1,4 @@
+import {AuthProvider, ProtectedRoute, useAuth} from './auth.jsx'
 import WaveGrid from "./WaveGrid.jsx"
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -42,52 +43,103 @@ function LabTicker() {
 
 const sections = [['#top', 'Home'], ['#about', 'About the Lab'], ['#next', 'What’s next']]
 
-function StudentLogin({close}) {
+function LoginPage({close}) {
+  const {login} = useAuth()
   const [visible, setVisible] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const VisibilityIcon = visible ? EyeOff : Eye
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
-    event.currentTarget.reset()
-    setVisible(false)
-    setSubmitted(true)
+    if (busy) return
+    const form = event.currentTarget
+    setBusy(true)
+    setError('')
+    try {
+      await login(form.elements.identifier.value, form.elements.password.value)
+    } catch (err) {
+      setError(err.constructor === Error ? err.message : 'Connection failed. Check your network and try again.')
+    } finally {
+      form.elements.password.value = ''
+      setBusy(false)
+      setVisible(false)
+    }
   }
 
   return (
-    <form className="login" method="dialog" autoComplete="off" onSubmit={submit}
-      onInput={() => setSubmitted(false)} aria-describedby="login-note">
+    <form className="login" method="dialog" onSubmit={submit}
+      onInput={() => setError('')} aria-describedby="login-note" aria-busy={busy}>
       <div className="login-label"><Mark/> STUDENT ACCESS</div>
       <h2 id="login-title">WELCOME BACK<span>.</span></h2>
       <label htmlFor="student-id">Username or email</label>
-      <input id="student-id" required pattern=".*\S.*" autoCapitalize="none"
+      <input name="identifier" autoComplete="username" disabled={busy} id="student-id" required pattern=".*\S.*" autoCapitalize="none"
         spellCheck={false} placeholder="Your student login" />
       <label htmlFor="student-password">Password</label>
       <div className="password-field">
-        <input id="student-password" type={visible ? 'text' : 'password'}
+        <input name="password" autoComplete="current-password" disabled={busy} id="student-password" type={visible ? 'text' : 'password'}
           placeholder="Enter your password" required />
         <button type="button" aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => setVisible(!visible)}><VisibilityIcon size={19}/></button>
       </div>
-      <button type="submit" className="button button-primary">Log in <ArrowUpRight size={19}/></button>
-      <p role="status" id="login-note">{submitted
-        ? 'Sign-in isn’t connected yet. Your test details were cleared.'
-        : 'Preview only. Please use test details.'}</p>
+      <button type="submit" disabled={busy} className="button button-primary">
+        {busy ? <>Signing in… <span className="spinner"/></> : <>Log in <ArrowUpRight size={19}/></>}
+      </button>
+      <p role="status" id="login-note" className={error ? 'login-error' : ''}>
+        {error || 'Use your Reboot01 account.'}
+      </p>
       <button className="login-close" type="button" aria-label="Close login" onClick={close}><X size={20}/></button>
     </form>
   )
 }
 
-function Landing() {
+function StudentSpace() {
+  const {user,logout,refreshUser,restoreError} = useAuth()
+  const [error,setError] = useState(false)
+  const [busy,setBusy] = useState(false)
+  async function run(action) {
+    setBusy(true)
+    setError(false)
+    try { await action() } catch { setError(true) } finally { setBusy(false) }
+  }
+  return <div className="student-space">
+    <header className="site-header wrap"><Brand/><button className="button button-secondary" disabled={busy} onClick={()=>run(logout)}>Log out</button></header>
+    <main className="wrap">
+      <div className="section-label"><span className="slash"/> REBOOT01 / MY SPACE</div>
+      <h1>WELCOME BACK<span className="gradient-text">.</span></h1>
+      <p>{[user.firstName,user.lastName].filter(Boolean).join(' ') || user.login || 'Signed in with Reboot01'}</p>
+      {user.login && user.firstName && <p>@{user.login}</p>}
+      {user.email && <p>{user.email}</p>}
+      <p role="status">{error ? 'Could not log out. Please retry.' : restoreError ? 'Unable to refresh your session.' : !user.login ? 'Profile details unavailable.' : ''}</p>
+      <button className="button button-primary" disabled={busy} onClick={()=>run(refreshUser)}>Refresh profile</button>
+    </main>
+  </div>
+}
+
+function App() {
  const [active, setActive] = useState(location.hash || '#top')
  useEffect(() => {
    const update = () => setActive(location.hash || '#top')
    window.addEventListener('hashchange', update)
    return () => window.removeEventListener('hashchange', update)
  }, [])
+ if (active === '#app') return <ProtectedRoute><StudentSpace/></ProtectedRoute>
+ return <Landing active={active}/>
+}
+
+function Landing({active}) {
+ const {isAuthenticated,isLoading} = useAuth()
  const settings=useSiteSettings()
  const [loginKey,setLoginKey]=useState(0)
  const [mobile,setMobile]=useState(false)
  const dialog=useRef(null)
+ function access() {
+   location.hash = isAuthenticated ? '#app' : '#login'
+ }
+ useEffect(() => {
+   if (active !== '#login') dialog.current.close()
+   else if (!isLoading && isAuthenticated) location.replace('#app')
+   else if (!isLoading && !dialog.current.open) dialog.current.showModal()
+ }, [active,isAuthenticated,isLoading])
  return <div className="site" id="top" style={{'--lab-background-cycle': settings.backgroundCycleSeconds + 's'}} data-background-motion={settings.backgroundMotionEnabled ? 'on' : 'off'}>
    <div className="lab-background" aria-hidden="true">
      <WaveGrid {...settings}/>
@@ -110,7 +162,7 @@ function Landing() {
          <a key={href} href={href} aria-current={active === href ? 'location' : undefined}>{label}</a>
        ))}
      </nav>
-     <div className="header-actions"><Secondary onClick={()=>dialog.current.showModal()}>Student access</Secondary><button className="mobile-toggle" aria-label={mobile?'Close menu':'Open menu'} aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div>
+     <div className="header-actions"><Secondary onClick={access}>{isAuthenticated ? "My space" : "Student access"}</Secondary><button className="mobile-toggle" aria-label={mobile?'Close menu':'Open menu'} aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div>
    </header>
    <main>
     <section className="hero wrap" aria-labelledby="hero-heading">
@@ -128,12 +180,15 @@ function Landing() {
       </div>
       <div className="hero-bottom"><span>BUILT FOR THE COMMUNITY</span><span className="bottom-line"/><a href="#about" className="scroll-link">SCROLL TO EXPLORE <ArrowDown size={13}/></a></div>
     </section>
-    <LabStory onAccess={() => dialog.current.showModal()}/>
+    <LabStory onAccess={access}/>
    </main>
    <footer className="site-footer wrap"><Brand/><span>A student-space concept for reboot01.</span><a href="#top" className="text-link">Back to top <ArrowUpRight size={16}/></a></footer>
    <dialog ref={dialog} className="access-dialog" aria-labelledby="login-title"
-     onClose={()=>setLoginKey(key => key + 1)} onClick={e=>{if(e.target===dialog.current) dialog.current.close()}}>
-     <StudentLogin key={loginKey} close={()=>dialog.current.close()}/>
+     onClose={()=>{
+       setLoginKey(key => key + 1)
+       if (location.hash === '#login') location.replace('#top')
+     }} onClick={e=>{if(e.target===dialog.current) dialog.current.close()}}>
+     <LoginPage key={loginKey} close={()=>dialog.current.close()}/>
    </dialog>
  </div>
 }
@@ -160,4 +215,4 @@ function DesignSystem(){
    <footer className="board-footer"><Brand/><span>Concept only. Design tokens are versioned in tokens.css.</span></footer>
  </div>
 }
-createRoot(document.getElementById('root')).render((document.body.dataset.preview==='design'||new URLSearchParams(location.search).has('design')) ? <DesignSystem/> : <Landing/>)
+createRoot(document.getElementById('root')).render((document.body.dataset.preview==='design'||new URLSearchParams(location.search).has('design')) ? <DesignSystem/> : <AuthProvider><App/></AuthProvider>)

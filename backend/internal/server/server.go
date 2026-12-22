@@ -13,6 +13,7 @@ import (
 
 func New(db *sql.DB, staticDir string) http.Handler {
 	mux := http.NewServeMux()
+	registerAuth(mux)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()

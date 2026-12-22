@@ -91,9 +91,9 @@ export default function LabStory({onAccess}) {
     </section>
     <section className="release wrap" id="next" aria-labelledby="release-title">
       <div><h2 id="release-title">WHAT’S<br/>NEXT</h2>
-      <p>Student access and tools to track your progress are coming to The Lab.</p></div>
+      <p>Sign in with Reboot01 to view your profile. Progress tracking is coming next.</p></div>
       <button className="pass" onClick={onAccess}>
-        <span>THE LAB / REBOOT01</span><strong>STUDENT ACCESS ↗</strong><span>COMING SOON</span>
+        <span>THE LAB / REBOOT01</span><strong>STUDENT ACCESS ↗</strong><span>SIGN IN</span>
         <i aria-hidden="true"/>
       </button>
     </section>

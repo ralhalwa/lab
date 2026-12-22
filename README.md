@@ -102,4 +102,14 @@ The tests check SQLite initialization, migration from the earlier database schem
 
 ## Scope
 
-This is the functional project foundation, not a production student-monitoring system. Student access remains an explicit coming-soon dialog. Authentication, roles, student data and tracking are not implemented. Confirm privacy requirements and permission to publish the supplied photo before deploying.
+This is the functional project foundation, not a production student-monitoring system. Reboot01 sign-in and the student profile are available. Progress tracking is still planned. Confirm privacy requirements and permission to publish the supplied photo before deploying.
+
+## Reboot01 access
+
+Run `bash scripts/dev.sh` for Vite and Go, or `bash scripts/run.sh` for the combined build. No new environment variables, database migrations or API keys are required. Static HTML previews cannot sign in. Serve the app over HTTPS outside loopback and forward /api to Go on the same origin. Allow outbound HTTPS to learn.reboot01.com. Do not enable request body or header logging on the proxy.
+
+The landing page and design preview remain public. Student access opens `/#login`. The protected `/#app` route restores the session before showing the profile. Go forwards the trimmed identifier and unchanged password to Reboot01 sign-in using Basic authentication. Only Reboot01 decides whether the credentials are valid. The app does not save passwords or check local accounts, roles, groups or enrollment.
+
+Go retains the returned JWT in process memory and sets an opaque HttpOnly, SameSite=Strict cookie scoped to /api/auth. Secure is enabled except on plain HTTP loopback. Refreshes retain the session until logout, token expiry or a Go restart. Run one backend instance with this in-memory store. Logout clears the local session only.
+
+The server uses the Hasura user ID or a numeric fallback claim to query only the matching Reboot01 profile. Restricted fields and unavailable profile data do not block login. The JWT is never accepted from a browser as proof of identity. The client receives the profile and expiry only.
