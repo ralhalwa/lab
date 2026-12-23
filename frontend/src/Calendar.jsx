@@ -24,9 +24,9 @@ async function changeMeeting(action,body) {
   return response.json()
 }
 
-function EventEditor({date,event,labs,onClose,onSave}) {
+function EventEditor({date,event,labs,fixedLab,onClose,onSave}) {
   const dialog = useRef(null)
-  const [labId,setLabId] = useState(event?.labId || 0)
+  const [labId,setLabId] = useState(fixedLab?.id || event?.labId || 0)
   const [busy,setBusy] = useState(false)
   const lab = labs.find(item=>item.id===labId)
   const members = [...new Set(labs.flatMap(item=>item.members))].sort()
@@ -37,13 +37,11 @@ function EventEditor({date,event,labs,onClose,onSave}) {
   async function submit(e) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
-    const {title,start,end,location,note} = Object.fromEntries(form)
+    const {title,day,start,end,location,note} = Object.fromEntries(form)
     if(end && end<=start) return setError('Choose an end time after the start.')
-    const at = new Date(date)
-    const [hour,minute] = start.split(':').map(Number)
-    at.setHours(hour,minute,0,0)
-    const finish = new Date(at)
-    if(end) finish.setHours(...end.split(':').map(Number),0,0)
+    const at = new Date(day+'T'+start)
+    const finish = end ? new Date(day+'T'+end) : null
+    if(timeLabel(at)!==start || (finish && timeLabel(finish)!==end)) return setError('Choose a valid local time for this date.')
     setBusy(true)
     try {
       const fields = {title:title.trim(),at:at.getTime(),location:location.trim(),note:note.trim()}
@@ -59,14 +57,16 @@ function EventEditor({date,event,labs,onClose,onSave}) {
   const matches = choices.filter(login=>login.toLowerCase().includes(search.trim().replace(/^@/,'').toLowerCase()))
   return <dialog className="event-editor" ref={dialog} onCancel={e=>busy?e.preventDefault():onClose()} aria-label={event?'Edit event':'Add event'}>
     <form onSubmit={submit}>
-      <h2>{dayLabel(date)}</h2>
-      <label>Calendar
+      <h2>{event?'Edit event':'Add event'}</h2>
+      <label>Date<input name="day" type="date" required min="1970-01-01" max="9999-12-31"
+        defaultValue={date.toLocaleDateString('sv-SE')}/></label>
+      {!fixedLab && <label>Calendar
         <select value={labId} disabled={!!event || busy} onChange={e=>setLabId(Number(e.target.value))}>
           <option value="0">Personal · Only me</option>
           {labs.map(item=><option key={item.id} value={item.id}>{item.name} · {item.members.length} members</option>)}
           {labId>0 && !lab && <option value={labId}>Lab unavailable</option>}
         </select>
-      </label>
+      </label>}
       <label>Event<input name="title" required pattern=".*\S.*" maxLength={40} defaultValue={event?.title} placeholder="Project audit"/></label>
       <div className="event-times">
         <label>Start<input name="start" type="time" required defaultValue={event?timeLabel(event.at):'10:00'}/></label>
@@ -121,7 +121,8 @@ function Ticket({date,entries,index,onIndex,onEdit,onDelete}) {
           {event?.labId && <small className="ticket-lab">{event.labName}</small>}
           <h2>{event?.title || 'No events yet'}</h2>
           <p><CalendarDays/>{dayLabel(date)}</p>
-          {event && <p><Clock/>{timeLabel(event.at)}{event.end && ' – '+event.end}</p>}
+          {event?.task ? <a className="deadline-link" href={'#labs/'+event.labId+'/tasks/'+event.task}>Task due · Open task ↗</a> :
+            event && <p><Clock/>{timeLabel(event.at)}{event.end && ' – '+event.end}</p>}
           {event?.location && <p><MapPin/>{event.location}</p>}
           {!!event?.people?.length && <div className="ticket-people">
             {event.people.slice(0,4).map(login=><span key={login} title={'@'+login} aria-label={'@'+login}><StudentAvatar login={login}/></span>)}
@@ -147,9 +148,10 @@ function Ticket({date,entries,index,onIndex,onEdit,onDelete}) {
   </aside>
 }
 
-export default function Calendar({account,history=[]}) {
-  const [date,select] = useState(()=>new Date())
-  const [selected,setSelected] = useState(null)
+export default function Calendar({account,history=[],lab,tasks=[],initialTime,meetingId}) {
+  const labId = lab?.id
+  const [date,select] = useState(()=>new Date(initialTime || Date.now()))
+  const [selected,setSelected] = useState(meetingId?'lab-'+meetingId:null)
   const [editor,setEditor] = useState(undefined)
   const [error,setError] = useState(false)
   const slot = useRef(null)
@@ -166,8 +168,8 @@ export default function Calendar({account,history=[]}) {
       if(controller.signal.aborted || request!==generation.current) return
       const ok = Array.isArray(rosters) && Array.isArray(meetings)
       setSyncError(!ok)
-      setLabs(ok?rosters:[])
-      setShared(ok?meetings:[])
+      setLabs(ok?rosters.filter(item=>!labId || item.id===labId):[])
+      setShared(ok?meetings.filter(item=>!labId || item.labId===labId):[])
     }
     refresh()
     const timer = setInterval(refresh,30000)
@@ -177,9 +179,10 @@ export default function Calendar({account,history=[]}) {
       clearInterval(timer)
       document.removeEventListener('visibilitychange',refresh)
     }
-  },[account])
+  },[account,labId])
   const storageKey = 'lab-calendar-'+account
   const [events,setEvents] = useState(()=>{
+    if(labId) return []
     try { return JSON.parse(localStorage.getItem(storageKey)) || [] }
     catch { return [] }
   })
@@ -193,10 +196,16 @@ export default function Calendar({account,history=[]}) {
     if(!byDay.has(day)) byDay.set(day,[])
     byDay.get(day).push({...item,at})
   }
-  history.forEach((row,i)=>{
+  if(labId) {
+    for(const task of tasks){
+      if(task.kind==='task' && task.due) include({
+        key:'task-'+task.id,task:task.id,labId,labName:lab.name,title:task.title,at:task.due+'T00:00'
+      })
+    }
+  } else history.forEach((row,i)=>{
     if(row.earned>0) include({key:'xp-'+i,at:row.createdAt,title:row.name,earned:row.earned})
   })
-  events.forEach(event=>include({...event,key:event.id}))
+  if(!labId) events.forEach(event=>include({...event,key:event.id}))
   const roster = new Map(labs.map(lab=>[lab.id,lab]))
   shared.forEach(event=>{
     const lab = roster.get(event.labId)
@@ -231,6 +240,7 @@ export default function Calendar({account,history=[]}) {
       setSelected(item.id)
     }
     setError(false)
+    select(new Date(item.at))
     setEditor(undefined)
   }
   async function remove({id,labId,revision}) {
@@ -283,6 +293,6 @@ export default function Calendar({account,history=[]}) {
         onDelete={remove}/>
       {error && <p role="alert">Couldn’t save changes. Refresh and try again.</p>}
     </div>
-    {editor!==undefined && <EventEditor labs={labs} date={date} event={editor} onClose={()=>setEditor(undefined)} onSave={upsert}/>}
+    {editor!==undefined && <EventEditor fixedLab={lab} labs={lab?[lab]:labs} date={date} event={editor} onClose={()=>setEditor(undefined)} onSave={upsert}/>}
   </section>
 }

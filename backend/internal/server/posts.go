@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-const maxPostFile = 10 << 20
+const maxPostFile = 50 << 20
 
 type labPost struct {
 	ID       int64  `json:"id"`
@@ -33,6 +33,11 @@ func labPosts(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, act
 	labID, err := strconv.ParseInt(r.URL.Query().Get("lab"), 10, 64)
 	if err != nil || labID <= 0 {
 		w.WriteHeader(400)
+		return
+	}
+	switch action {
+	case "submit-task", "submissions", "submission-file", "review-submission", "review-count":
+		taskWork(w, r, db, s, labID, action)
 		return
 	}
 	if !s.Admin && (action == "publish-post" || action == "delete-post") {
@@ -100,6 +105,10 @@ func labPosts(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, act
 		w.WriteHeader(503)
 		return
 	}
+	sendAttachment(w, name, media, data)
+}
+
+func sendAttachment(w http.ResponseWriter, name, media string, data []byte) {
 	w.Header().Set("Content-Type", media)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
@@ -107,17 +116,10 @@ func labPosts(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, act
 }
 
 func publishPost(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, labID int64) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxPostFile+65536)
-	if err := r.ParseMultipartForm(maxPostFile); err != nil {
-		var limit *http.MaxBytesError
-		if errors.As(err, &limit) {
-			w.WriteHeader(413)
-		} else {
-			w.WriteHeader(400)
-		}
+	name, media, data, ok := readUpload(w, r)
+	if !ok {
 		return
 	}
-	defer r.MultipartForm.RemoveAll()
 	kind := r.PostForm.Get("kind")
 	title := strings.TrimSpace(r.PostForm.Get("title"))
 	body := strings.TrimSpace(r.PostForm.Get("body"))
@@ -127,8 +129,36 @@ func publishPost(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, 
 		w.WriteHeader(400)
 		return
 	}
-	var data []byte
-	var name, media string
+	var id int64
+	err := db.QueryRowContext(r.Context(), `INSERT INTO lab_posts(lab_id,kind,author,title,body,due,filename,media,content)
+ SELECT id,?,?,?,?,?,?,?,? FROM labs WHERE id=? RETURNING id`, kind, s.Login, title, body, due, name, media, data, labID).Scan(&id)
+	if err == sql.ErrNoRows {
+		w.WriteHeader(404)
+		return
+	}
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func readUpload(w http.ResponseWriter, r *http.Request) (name, media string, data []byte, ok bool) {
+	// Allow slow uploads without extending deadlines for ordinary API requests.
+	controller := http.NewResponseController(w)
+	controller.SetReadDeadline(time.Now().Add(5 * time.Minute))
+	controller.SetWriteDeadline(time.Now().Add(6 * time.Minute))
+	r.Body = http.MaxBytesReader(w, r.Body, maxPostFile+65536)
+	if err := r.ParseMultipartForm(4 << 20); err != nil {
+		var limit *http.MaxBytesError
+		if errors.As(err, &limit) {
+			w.WriteHeader(413)
+		} else {
+			w.WriteHeader(400)
+		}
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
 	files := r.MultipartForm.File["file"]
 	if len(files) > 1 {
 		w.WriteHeader(400)
@@ -150,7 +180,8 @@ func publishPost(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, 
 			return
 		}
 		defer file.Close()
-		data, err = io.ReadAll(file)
+		data = make([]byte, f.Size)
+		_, err = io.ReadFull(file, data)
 		if err != nil {
 			w.WriteHeader(503)
 			return
@@ -163,16 +194,6 @@ func publishPost(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, 
 			media = "application/octet-stream"
 		}
 	}
-	var id int64
-	err := db.QueryRowContext(r.Context(), `INSERT INTO lab_posts(lab_id,kind,author,title,body,due,filename,media,content)
- SELECT id,?,?,?,?,?,?,?,? FROM labs WHERE id=? RETURNING id`, kind, s.Login, title, body, due, name, media, data, labID).Scan(&id)
-	if err == sql.ErrNoRows {
-		w.WriteHeader(404)
-		return
-	}
-	if err != nil {
-		w.WriteHeader(503)
-		return
-	}
-	w.WriteHeader(204)
+	ok = true
+	return
 }

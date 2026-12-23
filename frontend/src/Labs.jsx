@@ -1,8 +1,10 @@
-import LabStream from './LabStream.jsx'
+import Calendar from './Calendar.jsx'
+import TaskWork from './TaskWork.jsx'
+import LabStream,{useLabData} from './LabStream.jsx'
 import React, {useEffect, useRef, useState} from 'react'
-import {ArrowDown, ArrowLeft, ArrowUpRight, Check, Plus, Search, SlidersHorizontal, Radio, Star, UsersRound, Trash2, X} from 'lucide-react'
+import {CalendarDays, ClipboardCheck, ArrowDown, ArrowLeft, ArrowUpRight, Check, Plus, Search, SlidersHorizontal, Radio, Star, UsersRound, Trash2, X} from 'lucide-react'
 import {useAuth} from './auth.jsx'
-import {StudentAvatar} from './StudentAccess.jsx'
+import {StudentAvatar, StudentGrid} from './StudentAccess.jsx'
 import {GroupCard, VinylIntro} from './Vinyl.jsx'
 import LabMap from './LabMap.jsx'
 import './labs.css'
@@ -254,9 +256,17 @@ function BackToLabs() {
   return <a className="text-link lab-back" href="#labs"><ArrowLeft size={17}/> Back to labs</a>
 }
 
-function LabSpace({lab,onEdit,showMap}) {
-  const {isAdmin,user} = useAuth()
+function LabSpace({lab,onEdit,page}) {
+  const {isAdmin} = useAuth()
   const path = '#labs/'+lab.id
+  const roster = page===path+'/members'
+  const meeting = page.match(/\/calendar\/(\d{1,13})\/(\d+)$/)
+  const calendar = page===path+'/calendar' || !!meeting
+  const deadlines = useLabData(lab.id,calendar && 'lab-posts')
+  const showMap = page.endsWith('/map')
+  const review = isAdmin && page.endsWith('/review')
+  const task = Number(page.match(/\/tasks\/(\d+)$/)?.[1])
+  const count = useLabData(lab.id,isAdmin && 'review-count')
   const [search,setSearch] = useState('')
   const term = search.trim().replace(/^@/,'').toLowerCase()
   const members = lab.members.filter(login=>login.toLowerCase().includes(term))
@@ -264,8 +274,14 @@ function LabSpace({lab,onEdit,showMap}) {
     <div className="lab-tools">
       <BackToLabs/>
       <nav className="lab-tabs" aria-label="Lab sections">
-        <a href={path} aria-current={!showMap?'page':undefined}><Radio size={18}/>Stream</a>
+        <a href={path} aria-current={page===path || task?'page':undefined}><Radio size={18}/>Stream</a>
         <a href={path+'/map'} aria-current={showMap?'page':undefined}><Star size={17}/>Project map</a>
+        <a href={path+'/members'} aria-current={roster?'page':undefined}><UsersRound size={17}/>Members <span>{lab.members.length}</span></a>
+        <a href={path+'/calendar'} aria-current={calendar?'page':undefined}><CalendarDays size={17}/>Calendar</a>
+        {isAdmin && <a href={path+'/review'} aria-current={review?'page':undefined}>
+          <ClipboardCheck size={17}/>Review
+          {count.data!==null && <span className="pending-count" aria-live="polite" aria-label={count.data+' awaiting review'}>{count.data}</span>}
+        </a>}
       </nav>
       {isAdmin && <ManageLab lab={lab} onEdit={onEdit}/>}
     </div>
@@ -274,20 +290,23 @@ function LabSpace({lab,onEdit,showMap}) {
       <div aria-hidden="true"><Cassette lab={lab} decorative/></div>
     </header>
     <div className="lab-workspace">
-      <aside className="lab-roster">
-        <h2><UsersRound size={18}/> Members <small>{lab.members.length}</small></h2>
-        {!!lab.members.length && <label className="directory-search">
-          <Search size={16}/>
-          <input type="search" placeholder="Search members" aria-label="Search members"
-            value={search} onChange={event=>setSearch(event.target.value)}/>
-        </label>}
-        <div>{members.map(login=><a key={login} href={login===user.login?'#app':path+'/members/'+encodeURIComponent(login)}>
-          <StudentAvatar login={login}/><span>@{login}</span><ArrowUpRight size={15}/>
-        </a>)}</div>
-        {!members.length && <p role="status">{lab.members.length?'No matching members.':'No members yet.'}</p>}
-      </aside>
-      {showMap ? (lab.members.length ? <LabMap key={lab.revision} lab={lab}/> : <p>Add members to start the project map.</p>) :
-        <LabStream lab={lab} admin={isAdmin}/>}
+      {roster ? <section aria-label="Lab members">
+        <div className="stream-tools">
+          <h2>Members</h2>
+          {!!lab.members.length && <label className="directory-search">
+            <Search size={16}/>
+            <input type="search" placeholder="Search members" aria-label="Search members"
+              value={search} onChange={event=>setSearch(event.target.value)}/>
+          </label>}
+        </div>
+        {members.length ? <StudentGrid logins={members} label="Lab members" profileBase={path+'/members/'}/> :
+          <p role="status">{lab.members.length?'No matching members.':'No members yet.'}</p>}
+      </section> : calendar ? <>
+        {deadlines.error && <p role="alert">Task deadlines unavailable. Retrying automatically.</p>}
+        <Calendar key={page} lab={lab} initialTime={Number(meeting?.[1])} meetingId={meeting?.[2]} tasks={deadlines.data || []}/>
+      </> : showMap ? (lab.members.length ? <LabMap key={lab.revision} lab={lab}/> : <p>Add members to start the project map.</p>) :
+        review || task ? <TaskWork key={page} lab={lab.id} task={task || ''} admin={isAdmin} onChange={count.reload}/> :
+        <LabStream lab={lab} admin={isAdmin} onChange={count.reload}/>}
     </div>
   </section>
 }
@@ -307,8 +326,7 @@ export default function Labs({page}) {
     return ()=>controller.abort()
   },[version])
   const inLab = page.startsWith('#labs/')
-  const showMap = page.endsWith('/map')
-  const current = inLab && labs && labs.find(lab=>'#labs/'+lab.id===page.replace(/\/(members|map)$/,''))
+  const current = inLab && labs && labs.find(lab=>'#labs/'+lab.id===page.replace(/\/(members|calendar(?:\/\d{1,13}\/\d+)?|map|review|tasks\/\d+)$/,''))
   const previousLab = useRef(null)
   useEffect(()=>{
     setEditing(null)
@@ -342,7 +360,7 @@ export default function Labs({page}) {
     </>}
     {labs===null && <p role="status">Loading labs…</p>}
     {labs===false && <button className="button button-secondary" onClick={()=>{setLabs(null);setVersion(version+1)}}>Retry loading labs</button>}
-    {inLab && labs && (current ? <LabSpace key={'lab-'+current.id} lab={current} onEdit={setEditing} showMap={showMap}/> :
+    {inLab && labs && (current ? <LabSpace key={'lab-'+current.id} lab={current} onEdit={setEditing} page={page}/> :
       <p role="status">This lab is unavailable or you no longer have access.</p>)}
     {!inLab && labs && !labs.length && <div className="lab-empty" data-theme="orbit">
       <Cassette lab={{...blank,name:"The Lab"}}/>

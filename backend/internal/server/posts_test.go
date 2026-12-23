@@ -81,3 +81,32 @@ func TestLabStream(t *testing.T) {
 		t.Fatal("lab deletion left posts")
 	}
 }
+
+func TestLabUploadLimit(t *testing.T) {
+	const limit = 50 << 20
+	for _, size := range []int{limit, limit + 1} {
+		var body bytes.Buffer
+		form := multipart.NewWriter(&body)
+		part, err := form.CreateFormFile("file", "slides.pptx")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body.Grow(size + 512)
+		if _, err := part.Write(make([]byte, size)); err != nil {
+			t.Fatal(err)
+		}
+		if err := form.Close(); err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest("POST", "/", &body)
+		r.Header.Set("Content-Type", form.FormDataContentType())
+		w := httptest.NewRecorder()
+		_, _, data, ok := readUpload(w, r)
+		if size == limit && (!ok || len(data) != size) {
+			t.Fatalf("limit rejected: %d", w.Code)
+		}
+		if size > limit && (ok || w.Code != 413) {
+			t.Fatalf("expected 413, got %d", w.Code)
+		}
+	}
+}
