@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 416">
+ <defs>
+  <linearGradient id="shell" x2=".3" y2="1">
+   <stop stop-color="#b67bff" stop-opacity=".78"/><stop offset=".22" stop-color="#453476" stop-opacity=".86"/>
+   <stop offset=".67" stop-color="#26204e" stop-opacity=".91"/><stop offset="1" stop-color="#9664ce" stop-opacity=".66"/>
+  </linearGradient>
+  <linearGradient id="rim" x2=".92" y2=".28">
+   <stop stop-color="#fff"/><stop offset=".05" stop-color="#c882ff"/><stop offset=".14" stop-color="#f4dfff"/>
+   <stop offset=".23" stop-color="#9163e4"/><stop offset=".38" stop-color="#d7ecff"/>
+   <stop offset=".51" stop-color="#9065dc"/><stop offset=".71" stop-color="#ffccff"/>
+   <stop offset=".83" stop-color="#a866ed"/><stop offset=".96" stop-color="#f8e7ff"/><stop offset="1" stop-color="#d894ff"/>
+  </linearGradient>
+  <linearGradient id="paper" x2="1" y2=".24">
+   <stop stop-color="#b69ae9"/><stop offset=".46" stop-color="#9074ca"/><stop offset="1" stop-color="#cbb4fc"/>
+  </linearGradient>
+  <linearGradient id="mint" x2="1" y2=".25">
+   <stop stop-color="#c4f8e2"/><stop offset=".52" stop-color="#83e9d6"/><stop offset="1" stop-color="#61e8d8"/>
+  </linearGradient>
+  <radialGradient id="hub">
+   <stop offset=".47" stop-color="#170d25"/><stop offset=".54" stop-color="#f3dfff"/>
+   <stop offset=".6" stop-color="#ad94d9"/><stop offset=".76" stop-color="#655191"/>
+   <stop offset=".92" stop-color="#c48aff"/><stop offset="1" stop-color="#321c49"/>
+  </radialGradient>
+  <radialGradient id="metal" cx=".35" cy=".26" r=".79">
+   <stop stop-color="#fff"/><stop offset=".35" stop-color="#c6b6d8"/><stop offset=".74" stop-color="#534969"/><stop offset="1" stop-color="#16112b"/>
+  </radialGradient>
+  <pattern id="ridges" width="6" height="5" patternUnits="userSpaceOnUse">
+   <path stroke="#eedaff" stroke-opacity=".16" d="M0 0h6"/>
+  </pattern>
+  <pattern id="grooves" width="6" height="8" patternUnits="userSpaceOnUse">
+   <path stroke="#d5a9ff" stroke-opacity=".42" d="M0 1h6"/><path stroke="#120329" stroke-opacity=".36" d="M0 4h6"/>
+  </pattern>
+  <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+  <g id="bolt">
+   <circle r="19" fill="#c899ff" fill-opacity=".25" stroke="#c994ff"/>
+   <circle r="15" fill="#170b2e" stroke="#fce6ff" stroke-width="2"/>
+   <circle r="12" fill="url(#metal)"/>
+   <path stroke="#20142f" stroke-width="5" d="M-8 0H8M0-8V8" transform="rotate(24)"/>
+  </g>
+  <g id="reel">
+   <circle r="109" fill="#110b21" stroke="#281339" stroke-width="6"/>
+   <circle r="84" fill="none" stroke="url(#paper)" stroke-opacity=".14" stroke-width="44"/>
+   <g fill="none" stroke="#110819" stroke-width="2">
+    <circle r="67"/><circle r="71"/><circle r="75"/><circle r="79"/><circle r="83"/>
+    <circle r="87"/><circle r="91"/><circle r="95"/><circle r="99"/><circle r="103"/>
+   </g>
+   <circle r="59" fill="url(#hub)" stroke="url(#rim)" stroke-width="3"/>
+   <circle r="51" fill="none" stroke="url(#rim)" stroke-width="6" opacity=".6"/>
+   <circle r="42" fill="none" stroke="#d9bdff" stroke-width="2"/>
+   <circle r="32" fill="#0b0818" stroke="#f3dfff" stroke-width="2"/>
+   <path d="M-54-6A54 54 0 0 1-14-52M55 3A55 55 0 0 1 10 54" fill="none" stroke="white" stroke-width="6" opacity=".75" filter="url(#blur)"/>
+  </g>
+  <path id="base" d="M112 408l25-91q2-8 10-8h386q8 0 10 8l25 91Z"/>
+  <path id="sticker" d="M51 94l43-43h492l43 43v181l-12 12H63l-12-12Z"/>
+  <clipPath id="window"><path d="M145 130H535Q581 192 535 260H145Q99 192 145 130Z"/></clipPath>
+  <g id="edge" fill="none" stroke="url(#rim)">
+   <path d="M19 79h12l53-53V13m-66 286h101l-27 95H20ZM23 72v208l18 17h83M52 13v32l-13 15H15M60 13v20l11 6 7-7V13" stroke-width="2"/>
+   <path d="M15 112h21v47H15m0 77h24v-76H15m0 118h20v-41H15M30 101v175M22 63v222M83 301v97M91 301v97M64 395V294"/>
+   <circle cx="91" cy="345" r="7" stroke-width="2"/>
+   <path d="M147 12v21h69v-21m-64 0v16h59v-16m15 0v27h111" stroke-width="2"/>
+  </g>
+  <g id="ports">
+   <rect x="225" y="357" width="56" height="44" rx="15" fill="none" stroke="url(#rim)" stroke-width="2"/>
+   <rect x="236" y="366" width="34" height="27" rx="10" fill="#0a0819" stroke="url(#rim)" stroke-width="3"/>
+   <circle cx="187" cy="390" r="20" fill="#322045" stroke="#daaafa"/>
+   <circle cx="187" cy="390" r="16" fill="#080614" stroke="url(#rim)" stroke-width="2"/>
+  </g>
+ </defs>
+ <rect x="9" y="9" width="662" height="398" rx="26" fill="url(#shell)" stroke="#be6aff" stroke-width="9" filter="url(#blur)"/>
+ <rect x="9" y="9" width="662" height="398" rx="26" fill="url(#shell)" stroke="url(#rim)" stroke-width="3"/>
+ <rect x="16" y="16" width="648" height="384" rx="21" fill="url(#ridges)" stroke="url(#rim)" stroke-width="2"/>
+ <use href="#edge" opacity=".63"/><use href="#edge" transform="translate(680) scale(-1 1)" opacity=".63"/>
+ <path d="M46 45h588v242H46Z" fill="#120a27" opacity=".3" filter="url(#blur)"/>
+ <use href="#sticker" stroke="#291f4e" stroke-width="17"/>
+ <use href="#sticker" stroke="url(#rim)" stroke-width="11" stroke-opacity=".5"/>
+ <use href="#sticker" fill="url(#paper)" stroke="#efe1ff" stroke-width="1.5"/>
+ <path d="M51 94l43-43h492l43 43v30H51Z" fill="url(#mint)"/>
+ <path d="M74 108l35-40h15l-35 40zm25 0 35-40h15l-35 40zm25 0 35-40h15l-35 40z" fill="#9575c9" id="slashes"/>
+ <use href="#slashes" x="433"/>
+ <g clip-path="url(#window)">
+  <rect x="115" y="129" width="450" height="133" fill="#231339"/>
+  <use href="#reel" x="220" y="195"/><use href="#reel" x="460" y="195"/>
+  <path d="M267 151H413M267 239H413" stroke="url(#rim)" stroke-width="3" opacity=".63"/>
+  <rect x="291" y="160" width="98" height="70" rx="9" fill="#885aae" fill-opacity=".14" stroke="#d1a2ff" stroke-opacity=".45"/>
+  <path stroke="#e9ceff" d="M310 190v10m15-10v10m15-15v20m15-15v10m15-10v10" opacity=".64"/>
+ </g>
+ <g fill="#17102b" font-family="Arial,sans-serif" font-weight="900" text-anchor="middle">
+  <text x="89" y="205" font-size="32" textLength="52" lengthAdjust="spacingAndGlyphs">C90</text>
+  <text x="590" y="165" font-size="14">TYPE I<tspan x="590" dy="16">NORMAL</tspan><tspan x="590" dy="16">BIAS</tspan></text>
+  <path d="M569 235h11v11h-11zm11-11h11v11h-11zm11 11h11v11h-11zm11-11h11v11h-11Z"/>
+ </g>
+ <path d="M75 287l22-25h531v4H172l-18 21Z" fill="url(#mint)"/>
+ <path d="M95 287l22-25h10l-22 25zm24 0 22-25h10l-22 25Z" fill="#a086d5"/>
+ <use href="#base" fill="#4a3169" stroke="#bb70ff" stroke-width="9" filter="url(#blur)"/>
+ <use href="#base" fill="url(#grooves)" stroke="url(#rim)" stroke-width="4"/>
+ <path d="M121 407l26-90h386l26 90M153 360h374M160 352h360M220 316v91m240-91v91" fill="none" stroke="url(#rim)" stroke-width="2" opacity=".72"/>
+ <rect x="302" y="366" width="76" height="42" fill="#140e28" fill-opacity=".62" stroke="url(#rim)" stroke-width="2"/>
+ <rect x="296" y="362" width="88" height="45" fill="url(#grooves)" stroke="#d6b6ff" stroke-opacity=".7"/>
+ <use href="#ports"/><use href="#ports" transform="translate(680) scale(-1 1)"/>
+ <use href="#bolt" x="36" y="36"/><use href="#bolt" x="644" y="36"/>
+ <use href="#bolt" x="36" y="380"/><use href="#bolt" x="644" y="380"/><use href="#bolt" x="340" y="338"/>
+ <path d="M36 12h608M12 41v314m656-318v322M139 311h402M31 403h600" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" filter="url(#blur)"/>
+</svg>

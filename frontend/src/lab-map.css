@@ -1,0 +1,42 @@
+.shared-map {display:grid;justify-items:center;margin-top:12px}
+.shared-map .project-map:not(.map-list) {width:min(100%,960px)}
+.shared-map .map-center .mark {margin-bottom:1cqw}
+.shared-map .map-center strong {font-size:3.4cqw}
+.shared-map .map-center span:not(.mark) {line-height:1.5;color:var(--ice)}
+.shared-map .map-star[data-state=open] svg {filter:drop-shadow(0 0 6px color-mix(in srgb,var(--branch) 45%,transparent))}
+.winner-photo {position:relative;display:block;color:var(--branch)}
+.winner-photo .student-avatar {
+  width:4.5cqw;height:4.5cqw;outline:2px solid var(--branch);outline-offset:2px;
+  box-shadow:0 0 18px var(--branch);background:#17192b;font:1.6cqw var(--mono);
+}
+.winner-photo svg {position:absolute;right:-.8cqw;top:-1.3cqw;width:2.1cqw;height:auto;fill:#ffe598;color:#382135}
+.student-dialog.winner-dialog {width:min(92vw,470px)}
+.award-label,.award-holder {display:flex;align-items:center;gap:12px}
+.award-label {font:13px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--teal)}
+.winner-dialog h2 {overflow-wrap:anywhere;margin:16px 0 22px}
+.award-holder {padding:15px;border:1px solid #ffe59855;background:#ffe5980c;border-radius:12px;margin-bottom:24px;color:#ffe598}
+.award-holder strong,.winner-dialog .directory-match span {overflow-wrap:anywhere}
+.award-holder button {margin-left:auto;background:none;border:0;color:var(--ice)}
+.winner-dialog .directory-match[aria-pressed=true] {color:var(--teal);background:#74ffdb12}
+.winner-dialog .button-primary {margin-top:20px;overflow-wrap:anywhere}
+.winner-dialog .button-primary:disabled {opacity:.52}
+@container style(--compact:1) {
+  .shared-map .map-star {grid-template-columns:54px 1fr;min-height:64px}
+  .winner-photo {grid-row:1/3}
+  .winner-photo .student-avatar {width:32px;height:32px;font-size:13px}
+  .winner-photo svg {width:17px;top:-10px;right:-6px}
+  .shared-map .map-star[data-state=winner]::after {display:none}
+}
+@media(min-width:761px) {
+  .shared-map .project-map:not(.map-list) {width:min(84vw,960px)}
+  .shared-map .project-map:not(.map-list) .map-star[data-state=winner] > span {padding-top:1.2cqw}
+  .shared-map .project-map:not(.map-list) .map-star:is([data-edge=right],[data-edge=left]) > span {
+    top:50%;transform:translateY(-50%);padding:0;
+  }
+  .shared-map .map-star[data-edge=right] > span {left:calc(100% + 1.25cqw)}
+  .shared-map .map-star[data-edge=left] > span {right:calc(100% + 1.25cqw)}
+}
+@container style(--compact:1) {
+  .shared-map .map-star[data-state=winner] > span {grid-row:1;align-self:end}
+  .shared-map .map-star[data-state=winner] small {display:block;grid-row:2;align-self:start}
+}

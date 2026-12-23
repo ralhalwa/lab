@@ -248,7 +248,7 @@
 .delete-actions .button {padding:0 8px;min-height:44px}
 .delete-actions .button:last-child {background:var(--danger);color:var(--bg)}
 .delete-actions .button:disabled {opacity:.65}
-.student-pass:hover {border-color:#77e9ce99;box-shadow:0 0 28px #77e9ce14}
+.student-pass:has(a):hover {border-color:#77e9ce99;box-shadow:0 0 28px #77e9ce14}
 @media(max-width:840px){
   .roster-search {order:3;width:100%;margin-top:8px}
   .student-access .profile-title {margin-bottom:24px}
@@ -281,7 +281,7 @@
 @keyframes identity-glint {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
 
 .student-pass .pass-photo {position:relative;z-index:1}
-.student-pass .pass-label::after {content:'';position:absolute;inset:0}
+.student-pass a.pass-label::after {content:'';position:absolute;inset:0}
 .student-pass:focus-within {border-color:var(--teal)}
 .identity-link {display:block;position:relative;color:inherit}
 .identity-link > span {

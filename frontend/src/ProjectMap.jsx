@@ -33,8 +33,7 @@ export default function ProjectMap({curriculum,loading,history,project,projects}
   if (!curriculum?.length) return <p role="status" className="profile-warning">
     {loading ? 'Loading project map…' : 'Project map unavailable. Try Refresh.'}
   </p>
-  const branches = curriculum.map((branch,index)=>({...slots[index % slots.length],...branch}))
-  const list = branches.length !== slots.length || branches.some(b=>b.names.length > 8)
+  const branches = curriculum
   const current = project?.name?.toLowerCase()
   const earned = new Map()
   const dates = new Map()
@@ -86,7 +85,15 @@ export default function ProjectMap({curriculum,loading,history,project,projects}
       )}
       <p>{known ? 'Select a star to see project details.' : loading ? 'Loading progress…' : 'Project totals unavailable.'}</p>
     </div>
-    <div className={list ? 'project-map map-list' : 'project-map'}>
+    <ProjectOrbit branches={branches} focus={focus} state={state} status={status}
+      onSelect={name=>setSelected(selected===name ? null : name)}/>
+  </section>
+}
+
+export function ProjectOrbit({branches:items,focus,state,status,onSelect,renderWinner,center}) {
+  const branches = items.map((branch,index)=>({...slots[index % slots.length],...branch}))
+  const list = branches.length !== slots.length || branches.some(b=>b.names.length > 8)
+  return <div className={list ? 'project-map map-list' : 'project-map'}>
     <svg className="map-orbits" viewBox="0 0 1200 960" aria-hidden="true">
       {branches.map(({title,color,start,end,heading,edge},index)=>
         <g key={title} color={color}>
@@ -101,7 +108,7 @@ export default function ProjectMap({curriculum,loading,history,project,projects}
       <span className="mark" aria-hidden="true"><i/><i/><i/></span>
 
       <div aria-live="polite">
-        {focus ? <><strong>{focus}</strong><span>{status(focus)}</span></> : <><strong>The Lab</strong><span>Reboot01</span></>}
+        {center ?? (focus ? <><strong>{focus}</strong><span>{status(focus)}</span></> : <><strong>The Lab</strong><span>Reboot01</span></>)}
       </div>
     </div>
     {branches.map(({title,color,names,start,end,edge})=>
@@ -114,12 +121,11 @@ export default function ProjectMap({curriculum,loading,history,project,projects}
             data-edge={edge}
             data-state={state(name)} aria-pressed={focus===name}
             aria-label={name+', '+status(name)}
-            onClick={()=>setSelected(selected===name ? null : name)}>
-            <Star/><span>{name}</span>
-            {focus===name && <small>{status(name)}</small>}
+            onClick={()=>onSelect(name)}>
+            {renderWinner?.(name) ?? <Star/>}<span>{name}</span>
+            {(focus===name || state(name)==='winner') && <small>{status(name)}</small>}
           </button>
         })}
       </section>)}
     </div>
-  </section>
 }

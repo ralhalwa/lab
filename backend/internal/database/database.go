@@ -90,6 +90,29 @@ func migrate(ctx context.Context, db *sql.DB) error {
           PRIMARY KEY(lab_id, student_id)
         )`,
 		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (4)",
+		`CREATE TABLE IF NOT EXISTS lab_maps (
+          lab_id INTEGER PRIMARY KEY REFERENCES labs(id) ON DELETE CASCADE,
+          branches TEXT NOT NULL
+        )`,
+		`CREATE TABLE IF NOT EXISTS lab_winners (
+          lab_id INTEGER NOT NULL,
+          project TEXT NOT NULL,
+          student_id INTEGER NOT NULL,
+          PRIMARY KEY (lab_id,project),
+          FOREIGN KEY(lab_id,student_id) REFERENCES lab_members(lab_id,student_id) ON DELETE CASCADE
+        )`,
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (5)",
+		`CREATE TABLE IF NOT EXISTS student_groups (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          revision INTEGER NOT NULL DEFAULT 1
+        )`,
+		`CREATE TABLE IF NOT EXISTS group_members (
+          group_id INTEGER NOT NULL REFERENCES student_groups(id) ON DELETE CASCADE,
+          student_id INTEGER NOT NULL REFERENCES students(reboot_id) ON DELETE CASCADE,
+          PRIMARY KEY(group_id, student_id)
+        )`,
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (6)",
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			return err

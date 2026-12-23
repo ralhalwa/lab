@@ -1,9 +1,9 @@
-import Labs from './Labs.jsx'
+import Labs, {Groups} from './Labs.jsx'
 import Portrait from './Portrait.jsx'
 import StudentAccess from './StudentAccess.jsx'
 import ProjectMap from './ProjectMap.jsx'
 import React, {useEffect, useState} from 'react'
-import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, Orbit, UsersRound} from 'lucide-react'
+import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, Orbit, Layers3, UsersRound} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {useSiteSettings} from './useSiteSettings.js'
 import Background from './Background.jsx'
@@ -121,7 +121,8 @@ function Activity({details, pending, children}) {
 const sections = [
   ['#dashboard', 'Dashboard', LayoutDashboard],
   ['#labs', 'Labs', Orbit],
-  ['#users', 'Users', UsersRound],
+  ['#groups', 'Groups', Layers3, true],
+  ['#users', 'Users', UsersRound, true],
 ]
 
 function WorkspaceNav({page,avatar,user}) {
@@ -132,8 +133,8 @@ function WorkspaceNav({page,avatar,user}) {
     window.scrollTo({top:0, behavior:'instant'})
   }, [page])
   return <nav className="workspace-nav" aria-label="Student workspace">
-    {sections.filter(([href])=>isAdmin || href !== '#users').map(([href,label,Icon]) =>
-      <a key={href} href={href} aria-current={page === href ? 'page' : undefined}>
+    {sections.filter(([,,,adminOnly])=>isAdmin || !adminOnly).map(([href,label,Icon]) =>
+      <a key={href} href={href} aria-current={page === href ? 'page' : page.startsWith(href+'/') ? 'location' : undefined}>
         <Icon size={17} strokeWidth={1.65} aria-hidden="true"/>{label}
       </a>
     )}
@@ -153,7 +154,7 @@ export default function Profile({brand,page}) {
   if (viewing) {
     try { student = decodeURIComponent(page.slice(7)) } catch { student = '' }
   }
-  const restricted = (page === '#users' || viewing) && !isAdmin
+  const restricted = (page === '#groups' || page === '#users' || viewing) && !isAdmin
   useEffect(()=>{if (restricted) location.replace('#app')},[restricted])
   if (restricted) return null
   if (viewing && !student) return <a href="#users">Back to students</a>
@@ -168,6 +169,7 @@ function ProfileView({brand,page,student}) {
   useEffect(()=>{
     if (student) fetchRebootAvatar().then(setOwnPhoto)
   },[student,user])
+  const projectMap = <ProjectMap curriculum={curriculum} loading={pending.some(part=>['curriculum','details','xp'].includes(part))} history={xp?.history} project={details?.project} projects={details?.projects}/>
   const target = student ? {login:student} : user
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
@@ -201,14 +203,14 @@ function ProfileView({brand,page,student}) {
       {page === '#app' && failed.includes('identity') && <p className="profile-warning" role="status">
         Couldn’t update your identity. Try Refresh again.
       </p>}
-      {page === '#labs' ? <Labs/> : page === '#users' ? <StudentAccess/> :
+      {page === '#labs' || page.startsWith('#labs/') ? <Labs page={page}/> : page === '#groups' ? <Groups/> : page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
         <Portrait student={student} pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>
           <Experience level={level} xp={xp} pending={pending} failed={failed}/>
         </Activity>
       </div>}
-      {(student || page === '#app') && <ProjectMap curriculum={curriculum} loading={pending.some(part=>['curriculum','details','xp'].includes(part))} history={xp?.history} project={details?.project} projects={details?.projects}/>}
+      {(student || page === '#app') && projectMap}
       <div className="hero-bottom"><span>THE LAB / REBOOT01</span><span className="bottom-line"/>
         <span role="status">{error ? 'Log out failed. Please retry.' : restoreError ? 'Unable to refresh.' : 'YOUR JOURNEY. YOUR PACE.'}</span>
       </div>

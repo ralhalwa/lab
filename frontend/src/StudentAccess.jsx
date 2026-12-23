@@ -120,7 +120,6 @@ export default function StudentAccess() {
   const dialog = useRef(null)
   const removeDialog = useRef(null)
   const [removing,setRemoving] = useState('')
-  const [activeCard,setActiveCard] = useState(null)
   const [success,setSuccess] = useState('')
   const [input,setInput] = useState('')
   const [matches,setMatches] = useState([])
@@ -276,27 +275,46 @@ export default function StudentAccess() {
       {names && !names.length && <p>Add your first student to get started.</p>}
       {names?.length > 0 && !visible.length && <p>No matching students. Try another username.</p>}
     </div>
-    {activeCard && <StudentCard {...activeCard} onClose={()=>setActiveCard(null)}/>}
-    {visible && <ul className="student-grid" aria-label="Students">
-      {visible.map(login=><li key={login}>
-        <div className="poster-body student-pass">
-          <button className="pass-photo" aria-haspopup="dialog" aria-label={'View identity of @'+login}
-            onClick={event=>setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})}>
-            <StudentAvatar login={login}/>
-          </button>
-          <a className="pass-label" href={'#users/'+encodeURIComponent(login)} aria-label={'Open profile of @'+login}>
-            <span className="poster-tab">Student</span>
-            <strong><span>@</span>{login}</strong>
-          </a>
-          <div className="pass-stub">
-            <span aria-hidden="true">Reboot01</span>
-            <button type="button" aria-label={'Delete @'+login} title="Delete student" aria-haspopup="dialog"
-              onClick={()=>{setSuccess('');setNotice('');setRemoving(login);removeDialog.current.showModal()}}>
-              <Trash2 size={16}/>
-            </button>
-          </div>
-        </div>
-      </li>)}
-    </ul>}
+    {visible && <StudentGrid logins={visible} label="Students" onRemove={login=>{
+      setSuccess('')
+      setNotice('')
+      setRemoving(login)
+      removeDialog.current.showModal()
+    }}/>}
   </div>
+}
+
+export function StudentGrid({logins,label,onRemove}) {
+  const {user,isAdmin} = useAuth()
+  const [activeCard,setActiveCard] = useState(null)
+  return <>
+    {activeCard && <StudentCard {...activeCard} onClose={()=>setActiveCard(null)}/>}
+    <ul className="student-grid" aria-label={label}>
+      {logins.map(login=>{
+        const own = login===user.login
+        const href = own ? '#app' : isAdmin ? '#users/'+encodeURIComponent(login) : null
+        const avatar = <StudentAvatar login={login}/>
+        const caption = <>
+          <span className="poster-tab">{own ? 'You' : 'Student'}</span>
+          <strong><span>@</span>{login}</strong>
+        </>
+        return <li key={login}>
+          <div className="poster-body student-pass">
+            {isAdmin && !own ?
+              <button className="pass-photo" aria-haspopup="dialog" aria-label={'View identity of @'+login}
+                onClick={event=>setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})}>
+                {avatar}
+              </button> : avatar}
+            {href ? <a className="pass-label" href={href} aria-label={'Open profile of @'+login}>{caption}</a>
+              : <div className="pass-label">{caption}</div>}
+            <div className="pass-stub">
+              <span aria-hidden="true">Reboot01</span>
+              {isAdmin && onRemove && <button type="button" aria-label={'Delete @'+login} title="Delete student"
+                aria-haspopup="dialog" onClick={()=>onRemove(login)}><Trash2 size={16}/></button>}
+            </div>
+          </div>
+        </li>
+      })}
+    </ul>
+  </>
 }

@@ -88,21 +88,30 @@ func saveLab(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		w.WriteHeader(503)
 		return
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM lab_members WHERE lab_id=?", item.ID); err != nil {
+	// Retain unchanged memberships so editing a ticket preserves its winners.
+	members, err := json.Marshal(item.Members)
+	if err != nil {
+		w.WriteHeader(400)
+		return
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM lab_members WHERE lab_id=? AND student_id NOT IN
+	(SELECT reboot_id FROM students JOIN json_each(?) ON students.login=json_each.value)`, item.ID, string(members)); err != nil {
 		w.WriteHeader(503)
 		return
 	}
-	for _, login := range item.Members {
-		result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO lab_members(lab_id,student_id)
- SELECT ?,reboot_id FROM students WHERE login=?`, item.ID, login)
-		if err != nil {
-			w.WriteHeader(503)
-			return
-		}
-		if n, err := result.RowsAffected(); err != nil || n != 1 {
-			w.WriteHeader(400)
-			return
-		}
+	if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO lab_members(lab_id,student_id)
+	SELECT ?,reboot_id FROM students JOIN json_each(?) ON students.login=json_each.value`, item.ID, string(members)); err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	var count int
+	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM lab_members WHERE lab_id=?", item.ID).Scan(&count); err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	if count != len(item.Members) {
+		w.WriteHeader(400)
+		return
 	}
 	if tx.Commit() != nil {
 		w.WriteHeader(503)
