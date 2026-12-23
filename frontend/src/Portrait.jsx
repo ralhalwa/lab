@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react'
-import {Mars, Venus, NonBinary, Rotate3D, ChevronRight} from 'lucide-react'
+import {Mars, Venus, NonBinary, ChevronRight} from 'lucide-react'
+import './instant-paper.css'
 import {fetchPart} from './profileData.js'
 
 function Barcode({login}) {
@@ -35,18 +36,23 @@ function CardBack({login,student,cohort,open}) {
     })
     return ()=>controller.abort()
   },[login,student,open,loaded])
-  return <div className="id-back" aria-hidden={!open}>
-    <header><span>THE LAB / REBOOT01</span><strong>Student ID<span>.</span></strong></header>
-    <dl>
-      <div><dt>Joined Reboot01</dt><dd>{joined || 'Loading…'}</dd></div>
-      <div><dt>Cohort</dt><dd>{cohort}</dd></div>
-      <div className="id-labs"><dt>Lab</dt>
-        <dd aria-live="polite">{labs===null?'Loading…':labs===false?'Unavailable':labs[index] || 'No lab assigned'}</dd>
-        {labs?.length>1 && <button type="button" tabIndex={open?0:-1} aria-label="Show next lab" onClick={event=>{event.stopPropagation();setIndex((index+1)%labs.length)}}>
-          {index+1}/{labs.length} <ChevronRight size={16}/>
-        </button>}
-      </div>
-    </dl>
+  return <div className="instant-paper portrait-reverse" aria-hidden={!open}>
+    <div className="id-back">
+      <header>
+        <strong>Student ID</strong>
+        <span className="id-stamp">The Lab<br/>Reboot01</span>
+      </header>
+      <dl>
+        <div><dt>Joined Reboot01</dt><dd>{joined || 'Loading…'}</dd></div>
+        <div><dt>Cohort</dt><dd>{cohort}</dd></div>
+        <div className="id-labs"><dt>Lab</dt>
+          <dd aria-live="polite">{labs===null?'Loading…':labs===false?'Unavailable':labs[index] || 'No lab assigned'}</dd>
+          {labs?.length>1 && <button type="button" tabIndex={open?0:-1} aria-label="Show next lab" onClick={event=>{event.stopPropagation();setIndex((index+1)%labs.length)}}>
+            {index+1}/{labs.length} <ChevronRight size={16}/>
+          </button>}
+        </div>
+      </dl>
+    </div>
     <footer><Barcode login={login}/><span>@{login}</span></footer>
   </div>
 }
@@ -58,35 +64,34 @@ export default function Portrait({user,photo,gender,cohort,pending,student}) {
   const [failed,setFailed] = useState(null)
   const [open,setOpen] = useState(false)
   const cohortLabel = pending ? 'Loading cohort…' : cohort ? 'Cohort ' + cohort : 'Cohort unavailable'
-  const front = <div className="poster-body" aria-hidden={open}>
-      <div className="poster-art">
-        <b aria-hidden="true">{user.login || 'REBOOT01'}</b>
-          <div className="portrait-ring">
-            {photo && failed !== photo
-              ? <img src={photo} onError={()=>setFailed(photo)} alt="Profile"/>
-              : <span>{initials || '—'}</span>}
-            {Icon && <i role="img" aria-label={gender}><Icon size={21}/></i>}
-          </div>
-      </div>
-      <div className="poster-text">
-        <h3>{name || user.login || 'Profile unavailable'}</h3>
-        {user.login && <p>@{user.login}</p>}
-      </div>
-      <span className="poster-tab">{cohortLabel}</span>
+  const caption = name || user.login || 'Profile unavailable'
+  const front = <div className="instant-paper portrait-print" aria-hidden={open}>
+    <div className="portrait-photo">
+      {photo && failed !== photo
+        ? <img src={photo} onError={()=>setFailed(photo)} alt="Profile"/>
+        : <span>{initials || '—'}</span>}
     </div>
+    <div className="portrait-caption">
+      <h3 style={{fontSize:Math.max(6,Math.min(10,128/caption.length))+'cqw'}}>{caption}</h3>
+      <div className="portrait-meta">
+        {Icon && <Icon role="img" aria-label={gender}/>}
+        {user.login && <span>@{user.login}</span>}
+        <span className="portrait-cohort">{cohortLabel}</span>
+      </div>
+    </div>
+  </div>
 
   // In the Users preview the portrait is already a link to the profile.
+  const canFlip = student!==undefined && !!user.login
   return <section className="portrait">
     <h2>Identity</h2>
-    {student===undefined || !user.login ? front :
+    {!canFlip ? front :
       <div className="id-flip" data-open={open} onClick={()=>setOpen(!open)}>
+        <button type="button" className="id-turn" aria-label={open?'Show portrait':'Show student ID'}/>
         <div className="id-faces">
           {front}
           <CardBack login={user.login} student={student} cohort={pending?'Loading…':cohort || 'Unavailable'} open={open}/>
         </div>
-        <button type="button" className="id-turn" aria-label={open?'Show portrait':'Show student ID'}>
-          <Rotate3D size={19}/>
-        </button>
       </div>}
   </section>
 }

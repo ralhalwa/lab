@@ -2,13 +2,14 @@ import React from 'react'
 import {ArrowDown, ArrowUpRight, Trash2} from 'lucide-react'
 import {StudentAvatar} from './StudentAvatar.jsx'
 import './labs-intro.css'
+import './instant-paper.css'
 import './student-collection.css'
 
 function Polaroid({login,openCard}) {
   return <button type="button" className="instant-print" aria-haspopup="dialog"
     aria-label={'View identity of @'+login} title={'@'+login}
     onClick={event=>openCard(login,event)}>
-    <span className="print-paper">
+    <span className="instant-paper print-paper">
       <StudentAvatar login={login}/>
       <strong style={{fontSize:Math.min(13,115/(login.length+1))+'cqw'}}>@{login}</strong>
     </span>
