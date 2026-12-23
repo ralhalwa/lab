@@ -1,5 +1,5 @@
 import {StudentAvatar} from './StudentAvatar.jsx'
-import {PlayerIntro, CartridgeGrid} from './StudentCollection.jsx'
+import {StudentIntro, PhotoGrid} from './StudentCollection.jsx'
 export {StudentAvatar}
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import Portrait from './Portrait.jsx'
@@ -169,7 +169,7 @@ export default function StudentAccess() {
     } finally {setSaving(false)}
   }
   return <div className="student-access player-directory">
-    <PlayerIntro names={names} directory={directory} openCard={openCard}/>
+    <StudentIntro names={names} directory={directory} openCard={openCard}/>
     {activeCard && <StudentCard {...activeCard} onClose={()=>setActiveCard(null)}/>}
     <div ref={directory} tabIndex={-1} className="profile-title">
       <h2>Students<span>.</span></h2>
@@ -258,7 +258,7 @@ export default function StudentAccess() {
       {names && !names.length && <p>Add your first student to get started.</p>}
       {names?.length > 0 && !visible.length && <p>No matching students. Try another username.</p>}
     </div>
-    {visible && <CartridgeGrid logins={visible} openCard={openCard} onRemove={login=>{
+    {visible && <PhotoGrid logins={visible} openCard={openCard} onRemove={login=>{
       setSuccess('')
       setNotice('')
       setRemoving(login)
