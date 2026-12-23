@@ -214,7 +214,7 @@
 }
 .student-grid li {width:100%;max-width:390px;container-type:inline-size;--ink:var(--teal)}
 .student-pass {
-  display:grid;grid-template-columns:26cqw 1fr 11cqw;align-items:center;gap:5cqw;
+  display:grid;grid-template-columns:26cqw 1fr max(40px,11cqw);align-items:center;gap:5cqw;
   padding-left:5cqw;min-height:37cqw;
   background:radial-gradient(ellipse at 14% 18%,#64ffda33,transparent 58%),
     radial-gradient(ellipse at 100% 100%,#ac71ff30,transparent 60%),#10121bee;
@@ -234,11 +234,20 @@
 .pass-label strong {display:block;margin-top:2cqw;font:400 6.4cqw/1.16 Anton,var(--display);overflow-wrap:anywhere}
 .pass-label strong span {color:var(--ink);margin-right:.08em}
 .pass-stub {
-  align-self:stretch;display:flex;align-items:center;justify-content:center;gap:3cqw;
-  writing-mode:vertical-rl;border-left:1px dashed #dfd9ff52;background:#c3adff0d;
-  font:3cqw var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#ded7ff;
+  position:relative;align-self:stretch;display:flex;flex-direction:column;
+  border-left:1px dashed #dfd9ff52;background:#c3adff0d;color:#ded7ff;
 }
-.pass-stub::before {content:'';width:4cqw;height:6cqw;background:var(--gradient);transform:skewY(16deg);mask-image:linear-gradient(black 45%,transparent 45% 55%,black 55% 80%,transparent 80% 90%,black 90%)}
+.pass-stub span {margin:auto;writing-mode:vertical-rl;font:3cqw var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+.pass-stub button {display:grid;place-items:center;padding:0;height:40px;background:none;color:inherit;border:0;border-top:1px solid #dfd9ff30}
+.pass-stub button:is(:hover,:focus-visible) {color:var(--danger);background:#ff9d9d18;outline-offset:-4px}
+.student-dialog.delete-dialog {width:min(92vw,460px)}
+.delete-dialog h2 {margin:0 0 18px}
+.delete-dialog h2 span,.delete-dialog [role=alert] {color:var(--danger)}
+.delete-dialog strong {color:var(--teal);overflow-wrap:anywhere}
+.delete-actions {display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:26px}
+.delete-actions .button {padding:0 8px;min-height:44px}
+.delete-actions .button:last-child {background:var(--danger);color:var(--bg)}
+.delete-actions .button:disabled {opacity:.65}
 .student-pass:hover {border-color:#77e9ce99;box-shadow:0 0 28px #77e9ce14}
 @media(max-width:840px){
   .roster-search {order:3;width:100%;margin-top:8px}

@@ -17,6 +17,7 @@ func registerAuth(mux *http.ServeMux, db *sql.DB) {
 }
 func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 	var sessions sync.Map
+	var accessMu sync.Mutex // Serialize student session registration with access removal.
 	registerAvatars(mux, &sessions, newAvatarService())
 	mux.HandleFunc("POST /api/auth/{action}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -62,19 +63,7 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 				w.WriteHeader(502)
 				return
 			}
-			if !s.Admin {
-				var allowed bool
-				if db == nil || db.QueryRowContext(r.Context(), "SELECT EXISTS(SELECT 1 FROM students WHERE reboot_id = ?)", s.ID).Scan(&allowed) != nil {
-					w.WriteHeader(503)
-					return
-				}
-				if !allowed {
-					clearSession()
-					w.WriteHeader(403)
-					return
-				}
-			}
-		case "labs", "save-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
+		case "delete-student", "labs", "save-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)
@@ -87,6 +76,31 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 			}
 		default:
 			w.WriteHeader(404)
+			return
+		}
+		if action == "delete-student" {
+			if !s.Admin {
+				w.WriteHeader(403)
+				return
+			}
+			var input struct{ Identifier string }
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&input) != nil || strings.TrimSpace(input.Identifier) == "" {
+				w.WriteHeader(400)
+				return
+			}
+			accessMu.Lock()
+			defer accessMu.Unlock()
+			id, status := deleteStudent(r.Context(), db, input.Identifier)
+			if status == http.StatusNoContent {
+				sessions.Range(func(key, value any) bool {
+					active := value.(session)
+					if !active.Admin && active.ID == id {
+						sessions.Delete(key)
+					}
+					return true
+				})
+			}
+			w.WriteHeader(status)
 			return
 		}
 		if action == "labs" {
@@ -120,6 +134,13 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 			return
 		}
 		if action == "login" {
+			if !s.Admin {
+				if status := studentAccess(r.Context(), db, s.ID); status != 200 {
+					clearSession()
+					w.WriteHeader(status)
+					return
+				}
+			}
 			s.Cache = &profileCache{}
 		}
 		user, next, err := s.Cache.sync(time.Now(), r.Header.Get("X-Lab-Refresh") == "1", func() (profile, error) {
@@ -131,6 +152,15 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 			return
 		}
 		if action == "login" {
+			if !s.Admin {
+				accessMu.Lock()
+				defer accessMu.Unlock()
+				if status := studentAccess(r.Context(), db, s.ID); status != 200 {
+					clearSession()
+					w.WriteHeader(status)
+					return
+				}
+			}
 			if previous != nil {
 				sessions.Delete(previous.Value)
 			}

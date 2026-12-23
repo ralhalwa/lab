@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -252,4 +253,46 @@ func (api reboot) studentProfile(w http.ResponseWriter, r *http.Request, db *sql
 	if status := api.servePanel(r.Context(), w, target, part); status != 200 {
 		w.WriteHeader(status)
 	}
+}
+
+func studentAccess(ctx context.Context, db *sql.DB, id int) int {
+	var allowed bool
+	if db == nil || db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM students WHERE reboot_id = ?)", id).Scan(&allowed) != nil {
+		return 503
+	}
+	if !allowed {
+		return 403
+	}
+	return 200
+}
+
+func deleteStudent(ctx context.Context, db *sql.DB, login string) (int, int) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, 503
+	}
+	defer tx.Rollback()
+	// The directory uses logins, but the database only guarantees unique IDs.
+	var id, count int
+	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MIN(reboot_id),0), COUNT(*) FROM students WHERE login=?", login).Scan(&id, &count); err != nil {
+		return 0, 503
+	}
+	if count == 0 {
+		return 0, 404
+	}
+	if count != 1 {
+		return 0, 409
+	}
+	// Invalidate stale roster editors before the foreign key cascades.
+	if _, err := tx.ExecContext(ctx, `UPDATE labs SET revision=revision+1 WHERE id IN
+		(SELECT lab_id FROM lab_members WHERE student_id=?)`, id); err != nil {
+		return 0, 503
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM students WHERE reboot_id=?", id); err != nil {
+		return 0, 503
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, 503
+	}
+	return id, http.StatusNoContent
 }

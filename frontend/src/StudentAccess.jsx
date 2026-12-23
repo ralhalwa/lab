@@ -2,7 +2,7 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import Portrait from './Portrait.jsx'
 import {useAuth} from './auth.jsx'
 import {fetchRebootAvatar, getCachedRebootAvatar} from './lib/rebootAvatars.ts'
-import {ArrowUpRight, Plus, X, Search, RotateCw} from 'lucide-react'
+import {ArrowUpRight, Plus, X, Trash2, Search, RotateCw} from 'lucide-react'
 
 async function request(action,body,signal) {
   const response = await fetch('/api/auth/'+action, {
@@ -17,6 +17,11 @@ async function request(action,body,signal) {
     404:'An account changed. Remove it and search again. No students were added.',
     409:'One of these students already has access. Refresh the list and try again.',
     502:'Reboot01 couldn’t verify the accounts. Please try again.'
+  }
+  if (action==='delete-student') {
+    if (response.status===204) return
+    if (response.status===404) throw new Error('Student not found. Refresh the student list.')
+    if (response.status===409) throw new Error('Multiple students share this username. No one was deleted.')
   }
   if (!response.ok) throw new Error(messages[response.status] || 'Couldn’t update the student list.')
   return response.json()
@@ -113,6 +118,8 @@ function StudentCard({login,origin,onClose}) {
 
 export default function StudentAccess() {
   const dialog = useRef(null)
+  const removeDialog = useRef(null)
+  const [removing,setRemoving] = useState('')
   const [activeCard,setActiveCard] = useState(null)
   const [success,setSuccess] = useState('')
   const [input,setInput] = useState('')
@@ -168,6 +175,19 @@ export default function StudentAccess() {
       setNotice(err.constructor === Error ? err.message : 'Couldn’t confirm access. Refresh the list.')
     } finally {setSaving(false)}
   }
+  async function removeStudent() {
+    if (!removing || saving) return
+    setSaving(true)
+    setNotice('')
+    try {
+      await request('delete-student',{identifier:removing})
+      setNames(list=>list.filter(login=>login!==removing))
+      setSuccess('@'+removing+' was removed from The Lab.')
+      removeDialog.current?.close()
+    } catch (err) {
+      setNotice(err.constructor===Error ? err.message : 'Couldn’t confirm deletion. Refresh the list.')
+    } finally {setSaving(false)}
+  }
   return <div className="student-access">
     <div className="profile-title">
       <h1>Students<span>.</span></h1>
@@ -183,6 +203,20 @@ export default function StudentAccess() {
         dialog.current.querySelector('#find-student').focus()
       }}><Plus size={18}/> Add student</button>
     </div>
+    <dialog className="access-dialog student-dialog delete-dialog" ref={removeDialog}
+      aria-labelledby="delete-title" aria-describedby="delete-description"
+      onCancel={e=>{if (saving) e.preventDefault()}}
+      onClose={()=>{setRemoving('');setNotice('')}}>
+      <div className="student-dialog-body">
+        <h2 id="delete-title">Delete student<span>?</span></h2>
+        <p id="delete-description">Remove <strong>@{removing}</strong> from The Lab and all lab rosters? This ends their student sessions and revokes student access. Their Reboot01 account and progress stay intact.</p>
+        {notice && <p role="alert">{notice}</p>}
+        <div className="delete-actions">
+          <button className="button button-secondary" disabled={saving} onClick={()=>removeDialog.current.close()}>Cancel</button>
+          <button className="button" disabled={saving} onClick={removeStudent}>{saving?'Deleting…':'Delete student'}</button>
+        </div>
+      </div>
+    </dialog>
     <dialog className="access-dialog student-dialog" ref={dialog} aria-labelledby="student-dialog-title"
       onCancel={e=>{if (saving) e.preventDefault()}}
       onClose={()=>{setInput('');setMatches([]);setSelected([]);setNotice('')}}
@@ -254,7 +288,13 @@ export default function StudentAccess() {
             <span className="poster-tab">Student</span>
             <strong><span>@</span>{login}</strong>
           </a>
-          <span className="pass-stub" aria-hidden="true">Reboot01</span>
+          <div className="pass-stub">
+            <span aria-hidden="true">Reboot01</span>
+            <button type="button" aria-label={'Delete @'+login} title="Delete student" aria-haspopup="dialog"
+              onClick={()=>{setSuccess('');setNotice('');setRemoving(login);removeDialog.current.showModal()}}>
+              <Trash2 size={16}/>
+            </button>
+          </div>
         </div>
       </li>)}
     </ul>}
