@@ -1,9 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react'
-import {ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Check, Plus, Search, SlidersHorizontal, Star, UsersRound, Trash2, X} from 'lucide-react'
+import {ArrowDown, ArrowLeft, ArrowUpRight, Check, Plus, Search, SlidersHorizontal, Star, UsersRound, Trash2, X} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {StudentAvatar, StudentGrid} from './StudentAccess.jsx'
+import {GroupCard, VinylIntro} from './Vinyl.jsx'
 import LabMap from './LabMap.jsx'
 import './labs.css'
+import './labs-intro.css'
 
 const themes = ['orbit','pulse','nova']
 const blank = {name:'',theme:'orbit',members:[]}
@@ -23,7 +25,7 @@ async function call(action, body, signal) {
   if (res.status!==204) return res.json()
 }
 
-function Cassette({lab}) {
+function Cassette({lab,decorative=false}) {
   const name = lab.name.trim().toUpperCase() || 'YOUR LAB'
   const letters = Array.from(name)
   const middle = Math.ceil(letters.length / 2)
@@ -40,7 +42,7 @@ function Cassette({lab}) {
         fontSize={lines.length===1?54:29} textAnchor="middle"
         textLength={Math.min(308,Array.from(line).length*(lines.length===1?37:20))}
         lengthAdjust="spacingAndGlyphs">{line}</text>)}
-      {[220,460].map(x=><g key={x} transform={'translate('+x+' 195)'}>
+      {!decorative && [220,460].map(x=><g key={x} transform={'translate('+x+' 195)'}>
         <g className="spindle">
           <path d="M-53 0A53 53 0 0 1-39-36M53 0A53 53 0 0 1 39 36"
             fill="none" stroke="#fff" opacity=".7" strokeWidth="4" strokeLinecap="round"/>
@@ -49,8 +51,65 @@ function Cassette({lab}) {
         </g>
       </g>)}
     </svg>
-    <span>{count} {count===1?'member':'members'}</span>
+    {decorative ? <><i className="intro-hub"/><i className="intro-hub"/></> :
+    <span>{count} {count===1?'member':'members'}</span>}
   </span>
+}
+
+const introTapes = [
+  {theme:'orbit',name:'The Lab.'},
+  {theme:'pulse',name:'The Lab.'},
+  {theme:'nova',name:'Side B'}
+]
+
+function LabsIntro({directory}) {
+  const intro = useRef(null)
+  useEffect(()=>{
+    const scene = intro.current
+    const motion = matchMedia('(prefers-reduced-motion: no-preference) and (any-pointer: fine)')
+    const layers = scene.querySelectorAll('.air-tape > div')
+    let frame, pan = 0
+    function draw() {
+      frame = null
+      layers.forEach(layer=>{layer.style.transform = 'translate3d(calc('+pan+' * var(--drift)),0,0)'})
+    }
+    function move(event) {
+      if (event.pointerType!=='mouse' || !motion.matches) return
+      pan = event.type==='pointerleave' ? 0 : event.clientX / window.innerWidth - .5
+      if (frame == null) frame = requestAnimationFrame(draw)
+    }
+    scene.addEventListener('pointermove',move)
+    scene.addEventListener('pointerleave',move)
+    return ()=>{
+      cancelAnimationFrame(frame)
+      scene.removeEventListener('pointermove',move)
+      scene.removeEventListener('pointerleave',move)
+    }
+  },[])
+  function explore() {
+    directory.current.focus({preventScroll:true})
+    directory.current.scrollIntoView({block:'start'})
+  }
+  return <section ref={intro} className="labs-intro" aria-label="Labs">
+    <div className="tape-stage" aria-hidden="true">
+      <svg className="tape-ribbon" viewBox="0 0 900 172" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tape-film">
+            {['#171024','#7a46ab','#e8caff','#38274e','#140e1d','#ab83dc','#edd5ff','#311b47','#100c19','#44305d','#cba7f4','#ffdeff','#603e83','#161122','#372357','#d8b9fb','#563479','#171023'].map((color,i)=>
+              <stop key={i} offset={i/17} stopColor={color}/>)}
+          </linearGradient>
+        </defs>
+        <path fill="url(#tape-film)" stroke="#e3bdff" strokeOpacity=".25" d="M0 0C130 5 4 135 154 97S298 69 424 115S569 3 674 36S677 195 900 79L900 97C669 210 776 80 674 55S557 179 424 125S285 80 154 115S82 23 0 14Z"/>
+      </svg>
+      {introTapes.map(tape=><div key={tape.theme} className={'air-tape air-'+tape.theme}>
+        <div><Cassette decorative lab={{...tape,members:[]}}/></div>
+      </div>)}
+    </div>
+    <div className="play-copy">
+      <h1>Press <span>play.</span></h1>
+      <button type="button" onClick={explore}><ArrowDown size={19}/> Explore labs</button>
+    </div>
+  </section>
 }
 
 function DeleteRoster({lab,onDeleted,group}) {
@@ -224,6 +283,7 @@ function LabSpace({lab,onEdit,showMembers}) {
 
 export default function Labs({page}) {
   const {isAdmin} = useAuth()
+  const directory = useRef(null)
   const [labs,setLabs] = useState(null)
   const [editing,setEditing] = useState(null)
   const [notice,setNotice] = useState('')
@@ -238,11 +298,32 @@ export default function Labs({page}) {
   const inLab = page.startsWith('#labs/')
   const showMembers = page.endsWith('/members')
   const current = inLab && labs && labs.find(lab=>'#labs/'+lab.id+(showMembers?'/members':'')===page)
-  useEffect(()=>{setEditing(null)},[page])
+  const previousLab = useRef(null)
+  useEffect(()=>{
+    setEditing(null)
+    if (inLab) {
+      previousLab.current = page.split('/')[1]
+    } else if (previousLab.current) {
+      const id = previousLab.current
+      previousLab.current = null
+      const frame = requestAnimationFrame(()=>{
+        const links = directory.current?.parentElement.querySelectorAll('.lab-entry > a') || []
+        const link = Array.from(links).find(item=>item.hash==='#labs/'+id)
+        if (link) {
+          link.focus({preventScroll:true})
+          link.scrollIntoView({block:'center',behavior:'instant'})
+        } else {
+          directory.current?.scrollIntoView({block:'start',behavior:'instant'})
+        }
+      })
+      return ()=>cancelAnimationFrame(frame)
+    }
+  },[page,inLab])
   return <div className="student-access labs">
     {inLab ? <div className="lab-back"><a className="text-link" href="#labs"><ArrowLeft size={17}/> Back to labs</a></div> : <>
-    <div className="profile-title">
-      <h1>Labs<span>.</span></h1>
+    <LabsIntro directory={directory}/>
+    <div className="profile-title lab-directory" ref={directory} tabIndex={-1}>
+      <h2>Labs<span>.</span></h2>
       {isAdmin && <button className="button button-primary" onClick={()=>setEditing(blank)}><Plus size={18}/> Create lab</button>}
     </div>
     {notice && <p role="status">{notice}</p>}
@@ -296,63 +377,7 @@ function useGroups(filter) {
   if (groups===null) status = <p role="status">Loading groups…</p>
   else if (!groups) status = <button type="button" className="button button-secondary" onClick={refresh}>Retry loading groups</button>
   else if (groups.length && !matches.length) status = <p role="status">No matching groups.</p>
-  return {matches,status,refresh}
-}
-
-function GroupLandscape() {
-  return <svg className="group-landscape" viewBox="0 0 400 230" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="#16152f" d="M0 109 44 84 80 103 97 97 171 135 252 112 284 117 348 88 365 91 400 71V230H0Z"/>
-    <g fill="none" stroke="currentColor" strokeWidth=".8">
-      {Array.from({length:14},(_,i)=>
-        <path key={i} opacity={1-i*.065} transform={'translate(0 '+i*5+')'}
-          d="M0 109 44 84 80 103 97 97 171 135 252 112 284 117 348 88 365 91 400 71"/>)}
-    </g>
-    {[[211,32,4],[374,66,6],[54,66,3],[247,77,7],[194,83,2],[226,61,2],[18,78,2],[350,28,3]].map(([x,y,r])=>
-      <path key={x} transform={'translate('+x+' '+y+') scale('+r+')'} fill="white"
-        d="M0-1Q.09-.1 1 0Q.09.1 0 1Q-.09.1-1 0Q-.09-.1 0-1"/>)}
-  </svg>
-}
-
-function GroupCard({group,onEdit}) {
-  const [page,setPage] = useState(0)
-  const count = group.members.length
-  const pages = Math.ceil(count/4)
-  const current = Math.min(page,Math.max(0,pages-1))
-  const start = current*4
-  const visible = group.members.slice(start,start+4)
-  const name = group.name.trim() || 'Your group'
-  const title = <>
-    <span className="group-code">Group {group.id ? String(group.id).padStart(2,'0') : '—'}</span>
-    <strong title={name} style={{fontSize:(name.length>18?6:name.length>10?8:11)+'cqw'}}>{name}</strong>
-    {onEdit && <span className="group-edit"><SlidersHorizontal size={16}/></span>}
-  </>
-  return <div className="group-card" data-theme={themes[((group.id || 1)-1)%themes.length]}>
-    <div className="group-scene">
-      <div className="group-sun"/>
-      <GroupLandscape/>
-      {onEdit ? <button type="button" className="group-cover" aria-haspopup="dialog"
-        aria-label={'Manage group '+name} onClick={()=>onEdit(group)}>{title}</button> :
-        <div className="group-cover">{title}</div>}
-      <div className="group-photos" key={current}>
-        {visible.map((login,i)=>{
-          const offset = i-(visible.length-1)/2
-          const style = {'--angle':offset*7+'deg','--drop':Math.abs(offset)*3+'cqw','--delay':i*38+'ms'}
-          const photo = <><StudentAvatar login={login}/><span className="group-handle">@{login}</span></>
-          return onEdit ? <a className="group-photo" key={login} style={style} title={'@'+login}
-            aria-label={'View @'+login+' profile'} href={'#users/'+encodeURIComponent(login)}>{photo}</a> :
-            <span className="group-photo" key={login} style={style}>{photo}</span>
-        })}
-      </div>
-    </div>
-    <div className="group-line">
-      <span><UsersRound size={15}/>{count} {count===1?'student':'students'}</span>
-      {pages>1 && onEdit ? <span>
-        <button type="button" aria-label={'Previous members of '+name} onClick={()=>setPage((current+pages-1)%pages)}><ChevronLeft size={17}/></button>
-        <span aria-live="polite">{start+1}–{start+visible.length}</span>
-        <button type="button" aria-label={'Next members of '+name} onClick={()=>setPage((current+1)%pages)}><ChevronRight size={17}/></button>
-      </span> : <i aria-hidden="true"/>}
-    </div>
-  </div>
+  return {groups,matches,status,refresh}
 }
 
 function GroupPicker({members,filter,add,saving}) {
@@ -377,28 +402,32 @@ function GroupPicker({members,filter,add,saving}) {
 export function Groups() {
   const [filter,setFilter] = useState('')
   const [editing,setEditing] = useState(null)
+  const directory = useRef(null)
   const {matches,status,refresh} = useGroups(filter)
   function updated() {
     setEditing(null)
     setFilter('')
     refresh()
   }
-  return <div className="student-access labs">
-    <div className="profile-title">
-      <h1>Groups<span>.</span></h1>
-      <label className="directory-search roster-search">
-        <Search size={18}/>
-        <input type="search" placeholder="Search groups or @username" aria-label="Search groups or username"
-          value={filter} onChange={e=>setFilter(e.target.value)}/>
-      </label>
-      <button className="button button-primary" onClick={()=>setEditing({name:'',members:[]})}><Plus size={18}/> Create group</button>
-    </div>
-    {status || (matches.length===0 ? <div className="lab-empty" data-theme="orbit">
-      <UsersRound size={68} color="var(--teal)"/>
-      <div><h2>Your first group<span>.</span></h2><p>Choose students once, then add the whole group to any lab.</p></div>
-    </div> : <div className="lab-grid">
-      {matches.map(group=><GroupCard key={group.id} group={group} onEdit={setEditing}/>)}
-    </div>)}
+  return <div className="student-access labs player-directory vinyl-groups">
+    <VinylIntro directory={directory} editing={!!editing}/>
+    <section className="lp-directory">
+      <div ref={directory} className="profile-title" tabIndex={-1}>
+        <h2>Groups<span>.</span></h2>
+        <label className="directory-search roster-search">
+          <Search size={18}/>
+          <input type="search" placeholder="Search groups" aria-label="Search groups or username"
+            value={filter} onChange={e=>setFilter(e.target.value)}/>
+        </label>
+        <button className="button button-primary" onClick={()=>setEditing({name:'',members:[]})}><Plus size={18}/> Create group</button>
+      </div>
+      {status || (matches.length===0 ? <div className="lab-empty" data-theme="orbit">
+        <UsersRound size={68} color="var(--teal)"/>
+        <div><h2>Your first group<span>.</span></h2><p>Choose students once, then add the whole group to any lab.</p></div>
+      </div> : <div className="lab-grid">
+        {matches.map(group=><GroupCard key={group.id} group={group} onEdit={setEditing}/>)}
+      </div>)}
+    </section>
     {editing && <RosterDialog key={editing.id || 'create'} group initial={editing} onClose={()=>setEditing(null)} onDeleted={updated} onSaved={updated}/>}
   </div>
 }

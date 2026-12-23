@@ -1,0 +1,121 @@
+.labs-intro {
+  view-timeline-name:--intro;
+  position:relative;
+  width:100vw;
+  margin-inline:calc(50% - 50vw);
+  height:var(--intro-height);
+  isolation:isolate;
+  display:grid;
+  place-items:center;
+  background:radial-gradient(ellipse at 15% 56%,#b548fd36,transparent 36%),
+    radial-gradient(ellipse at 87% 65%,#438fff30,transparent 36%);
+}
+.tape-stage {position:absolute;inset:0;pointer-events:none;overflow:clip;overflow-clip-margin:56px}
+.play-copy {position:relative;text-align:center;transform:translateY(-4%)}
+.play-copy h1 {
+  font:400 min(12vw,21svh,210px)/1.1 Anton,var(--display);letter-spacing:-.04em;
+  text-transform:uppercase;white-space:nowrap;
+  background:linear-gradient(112deg,#f7eae3 5%,white 39%,#d0a4ff 54%,#bfe0ff 76%,#88fff2);
+  background-clip:text;color:transparent;padding:.04em .07em;
+}
+.play-copy button {
+  display:inline-flex;align-items:center;gap:12px;padding:14px;
+  margin-top:clamp(4px,1.6vh,18px);background:none;border:none;
+  font:clamp(12px,1.04vw,17px) var(--mono);letter-spacing:.16em;text-transform:uppercase;
+}
+.play-copy button:hover {color:var(--teal)}
+.tape-ribbon {
+  position:absolute;left:17%;width:66%;height:27%;top:61%;
+
+}
+.air-tape {
+  position:absolute;top:var(--top);left:var(--left);width:var(--width);
+  transform:translate(-50%,-50%) rotate(var(--angle));
+}
+.air-tape .cassette {position:relative;transform:perspective(800px) rotateY(var(--tilt))}
+.intro-hub {
+  position:absolute;top:32.45%;left:24.12%;width:16.47%;aspect-ratio:1;
+  border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(#e7d6ff 0deg 13deg,transparent 13deg 45deg);
+  mask:radial-gradient(circle,transparent 32%,black 33% 41%,transparent 42%);
+}
+.intro-hub + .intro-hub {left:59.41%}
+.air-pulse .intro-hub {display:none}
+.air-tape .cassette svg {filter:none}
+.air-nova .cassette svg {filter:hue-rotate(-52deg)}
+.air-pulse .cassette svg {filter:hue-rotate(45deg) blur(3px)}
+/* Keep the translucent header and page texture static while the tapes move. */
+.profile:has(.labs-intro) .site-header {backdrop-filter:none;background:#14151bf5}
+.profile:has(.labs-intro) :is(.lab-glow,.lab-background__texture) {animation:none;will-change:auto}
+.air-tape .cassette text {font-family:var(--display);font-weight:700}
+
+.air-orbit {--left:5%;--top:46%;--width:min(39vw,80svh);--angle:-18deg;--tilt:16deg;--drift:19px}
+.air-nova {--left:95%;--top:62%;--width:min(33vw,68svh);--angle:21deg;--tilt:-18deg;--drift:-14px}
+.air-pulse {--left:76%;--top:15%;--width:min(15vw,27svh);--angle:15deg;--tilt:-12deg;--drift:-28px;opacity:.65}
+.labs .profile-title.lab-directory {
+  margin:0 0 22px;scroll-margin-top:108px;outline:none;
+}
+.labs .lab-directory h2 {font:400 clamp(38px,4.5vw,72px)/1.1 Anton,var(--display);margin:0;letter-spacing:-.025em;text-transform:uppercase}
+.lab-directory h2::before {content:'';display:inline-block;width:.3em;height:.9em;background:linear-gradient(var(--teal),#eacaff);transform:skew(-17deg);margin:0 .32em 0 .15em}
+.lab-directory h2 span {color:var(--teal)}
+.labs:has(.labs-intro) {
+  --intro-height:clamp(340px,calc(86svh - 162px),780px);
+  min-height:calc(100svh + var(--intro-height) - 180px);
+}
+@media(max-width:900px) {
+  .labs .profile-title.lab-directory {scroll-margin-top:142px}
+}
+@media(max-width:700px) and (orientation:portrait) {
+  .labs:has(.labs-intro) {--intro-height:clamp(385px,calc(87svh - 210px),680px)}
+  .play-copy h1 {font-size:min(20vw,11svh)}
+  .play-copy {transform:translateY(0)}
+  .air-orbit {--left:15%;--top:16%;--width:min(55vw,26svh)}
+  .air-nova {--left:88%;--top:80%;--width:min(52vw,23svh)}
+  .air-pulse {--left:85%;--top:12%;--width:23vw}
+  .tape-ribbon {top:66%;left:-12%;width:105%;height:21%}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .air-tape > div {transition:transform .32s ease-out}
+  .air-tape .cassette {animation:air-float 5s ease-in-out infinite alternate}
+  .air-nova .cassette {animation-delay:-3s}
+  .intro-hub {animation:cassette-play 5s linear infinite}
+  .play-copy h1 {animation:press-in .55s ease-out}
+  .play-copy button svg {animation:explore-cue 1.5s ease-in-out infinite}
+  .tape-ribbon {animation:film-wave 5s ease-in-out infinite alternate}
+  /* Unsupported browsers scroll the scene normally, without a JS scroll loop. */
+  @supports (animation-timeline:view()) and (animation-range:exit 0% exit 65%) {
+    .air-orbit {--x:12vw;--y:.54}
+    .air-nova {--x:-12vw;--y:.38}
+    .air-pulse {--x:-26vw;--y:.85}
+    .air-tape {
+      animation:dock linear both;
+      animation-timeline:--intro;
+      animation-range:exit 0% exit 65%;
+    }
+    .play-copy:not(:has(:focus-visible)) {
+      animation:play-fade linear both;
+      animation-timeline:--intro;
+      animation-range:exit 0% exit 38%;
+    }
+    .tape-ribbon {
+      animation:film-wave 5s ease-in-out infinite alternate,play-fade linear both;
+      animation-timeline:auto,--intro;
+      animation-range:normal,exit 0% exit 38%;
+    }
+    .lab-directory ~ .lab-grid .lab-entry {
+      animation:lab-arrive linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 55%;
+    }
+  }
+  @keyframes dock {
+    45% {opacity:.62}
+    to {transform:translate(-50%,-50%) translate(var(--x),calc(var(--intro-height)*var(--y))) scale(.56);opacity:0}
+  }
+  @keyframes play-fade {to {opacity:0;scale:.84}}
+  @keyframes lab-arrive {from {transform:translateY(14px) scale(.95)}}
+  @keyframes press-in {from {transform:translateY(20px);opacity:0}}
+  @keyframes film-wave {to {transform:translateY(5px) scaleY(.85)}}
+  @keyframes air-float {from {translate:0 -6px;rotate:-1deg} to {translate:0 6px;rotate:1deg}}
+  @keyframes explore-cue {50% {transform:translateY(5px)}}
+}

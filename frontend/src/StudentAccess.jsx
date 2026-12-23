@@ -1,8 +1,11 @@
+import {StudentAvatar} from './StudentAvatar.jsx'
+import {PlayerIntro, CartridgeGrid} from './StudentCollection.jsx'
+export {StudentAvatar}
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import Portrait from './Portrait.jsx'
 import {useAuth} from './auth.jsx'
 import {fetchRebootAvatar, getCachedRebootAvatar} from './lib/rebootAvatars.ts'
-import {ArrowUpRight, Plus, X, Trash2, Search, RotateCw} from 'lucide-react'
+import {ArrowUpRight, Plus, X, Search, RotateCw} from 'lucide-react'
 
 async function request(action,body,signal) {
   const response = await fetch('/api/auth/'+action, {
@@ -25,33 +28,6 @@ async function request(action,body,signal) {
   }
   if (!response.ok) throw new Error(messages[response.status] || 'Couldn’t update the student list.')
   return response.json()
-}
-
-export function StudentAvatar({login, initials}) {
-  const {nextSync} = useAuth()
-  const element = useRef(null)
-  const [photo,setPhoto] = useState(() => getCachedRebootAvatar(login))
-
-  useEffect(()=>{
-    let active = true
-    const load = async () => {
-      const url = await fetchRebootAvatar(login)
-      if (active) setPhoto(url)
-    }
-    setPhoto(getCachedRebootAvatar(login))
-    const observer = new IntersectionObserver(entries=>{
-      if (active && entries.some(entry=>entry.isIntersecting)) {
-        observer.disconnect()
-        load()
-      }
-    },{rootMargin:'80px'})
-    observer.observe(element.current)
-    return ()=>{active=false;observer.disconnect()}
-  },[login,nextSync])
-
-  return <span className="student-avatar" ref={element} aria-hidden="true">
-    {photo ? <img src={photo} alt="" onError={()=>setPhoto(null)}/> : initials || login.slice(0,2)}
-  </span>
 }
 
 function Match({student,onClick,remove,disabled,label}) {
@@ -117,6 +93,11 @@ function StudentCard({login,origin,onClose}) {
 }
 
 export default function StudentAccess() {
+  const directory = useRef(null)
+  const [activeCard,setActiveCard] = useState(null)
+  function openCard(login,event) {
+    setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})
+  }
   const dialog = useRef(null)
   const removeDialog = useRef(null)
   const [removing,setRemoving] = useState('')
@@ -187,9 +168,11 @@ export default function StudentAccess() {
       setNotice(err.constructor===Error ? err.message : 'Couldn’t confirm deletion. Refresh the list.')
     } finally {setSaving(false)}
   }
-  return <div className="student-access">
-    <div className="profile-title">
-      <h1>Students<span>.</span></h1>
+  return <div className="student-access player-directory">
+    <PlayerIntro names={names} directory={directory} openCard={openCard}/>
+    {activeCard && <StudentCard {...activeCard} onClose={()=>setActiveCard(null)}/>}
+    <div ref={directory} tabIndex={-1} className="profile-title">
+      <h2>Students<span>.</span></h2>
       <label className="directory-search roster-search">
         <Search size={18} aria-hidden="true"/>
         <input type="search" placeholder="Search students" aria-label="Search students by username"
@@ -275,7 +258,7 @@ export default function StudentAccess() {
       {names && !names.length && <p>Add your first student to get started.</p>}
       {names?.length > 0 && !visible.length && <p>No matching students. Try another username.</p>}
     </div>
-    {visible && <StudentGrid logins={visible} label="Students" onRemove={login=>{
+    {visible && <CartridgeGrid logins={visible} openCard={openCard} onRemove={login=>{
       setSuccess('')
       setNotice('')
       setRemoving(login)
@@ -284,7 +267,7 @@ export default function StudentAccess() {
   </div>
 }
 
-export function StudentGrid({logins,label,onRemove}) {
+export function StudentGrid({logins,label}) {
   const {user,isAdmin} = useAuth()
   const [activeCard,setActiveCard] = useState(null)
   return <>
@@ -309,8 +292,6 @@ export function StudentGrid({logins,label,onRemove}) {
               : <div className="pass-label">{caption}</div>}
             <div className="pass-stub">
               <span aria-hidden="true">Reboot01</span>
-              {isAdmin && onRemove && <button type="button" aria-label={'Delete @'+login} title="Delete student"
-                aria-haspopup="dialog" onClick={()=>onRemove(login)}><Trash2 size={16}/></button>}
             </div>
           </div>
         </li>
