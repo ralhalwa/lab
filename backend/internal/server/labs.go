@@ -110,3 +110,30 @@ func saveLab(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	w.WriteHeader(204)
 }
+
+func deleteLab(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	var target struct {
+		ID       int64
+		Name     string
+		Revision int
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&target) != nil ||
+		target.ID <= 0 || target.Revision <= 0 || strings.TrimSpace(target.Name) == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	// Matching the saved ticket avoids deleting a lab changed since confirmation.
+	// SQLite cascades to lab_members only, leaving student access intact.
+	var deleted int64
+	err := db.QueryRowContext(r.Context(),
+		"DELETE FROM labs WHERE id=? AND revision=? AND name=? COLLATE BINARY RETURNING id",
+		target.ID, target.Revision, target.Name).Scan(&deleted)
+	switch err {
+	case sql.ErrNoRows:
+		w.WriteHeader(http.StatusConflict)
+	case nil:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}
+}

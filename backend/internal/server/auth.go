@@ -63,7 +63,7 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 				w.WriteHeader(502)
 				return
 			}
-		case "delete-student", "labs", "save-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
+		case "delete-student", "labs", "save-lab", "delete-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)
@@ -107,12 +107,16 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 			listLabs(w, r, db, s)
 			return
 		}
-		if action == "save-lab" {
+		if action == "save-lab" || action == "delete-lab" {
 			if !s.Admin {
 				w.WriteHeader(403)
 				return
 			}
-			saveLab(w, r, db)
+			if action == "delete-lab" {
+				deleteLab(w, r, db)
+			} else {
+				saveLab(w, r, db)
+			}
 			return
 		}
 		if action == "student-profile" || action == "student-card" || action == "students" || action == "search-students" || action == "add-student" {

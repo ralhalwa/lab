@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react'
-import {ArrowUpRight, Check, Plus, Search, X} from 'lucide-react'
+import {ArrowUpRight, Check, Plus, Search, Trash2, X} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {StudentAvatar} from './StudentAccess.jsx'
 import './labs.css'
@@ -16,7 +16,8 @@ async function call(action, body, signal) {
     400:'Check the lab name and selected members.',
     401:'Please sign in again.',
     403:'Only admins can edit labs.',
-    409:'That name is taken or the lab changed. Check the name or reload the page.'
+    409:action==='delete-lab' ? 'This lab changed or was already deleted. Reload Labs to see the latest roster.' :
+      'That name is taken or the lab changed. Check the name or reload the page.'
   })[res.status] || 'Labs couldn’t sync. Please try again.')
   if (res.status!==204) return res.json()
 }
@@ -52,7 +53,46 @@ function Ticket({lab,preview=false}) {
   </span>
 }
 
-function LabDialog({initial,admin,onClose,onSaved}) {
+function DeleteLab({lab,onDeleted}) {
+  const confirmation = useRef(null)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  async function remove() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const {id,name,revision} = lab
+      await call('delete-lab',{id,name,revision})
+      onDeleted()
+    } catch (err) {
+      setError(err.name==='Error'?err.message:'Couldn’t confirm deletion. Reload Labs to check.')
+      setBusy(false)
+    }
+  }
+  return <>
+    <button type="button" className="lab-remove" aria-haspopup="dialog"
+      onClick={()=>{setError('');confirmation.current.showModal()}}>
+      <Trash2 size={16}/> Delete lab
+    </button>
+    <dialog ref={confirmation} className="access-dialog student-dialog delete-dialog"
+      aria-labelledby="delete-lab-title" aria-describedby="delete-lab-description"
+      onCancel={event=>{if(busy) event.preventDefault()}}>
+      <div className="student-dialog-body">
+        <h2 id="delete-lab-title">Delete lab<span>?</span></h2>
+        <Ticket lab={lab} preview/>
+        <p id="delete-lab-description">Permanently delete <strong>{lab.name}</strong> and its roster? Students keep their accounts and access to other labs.</p>
+        {error && <p role="alert">{error}</p>}
+        <div className="delete-actions">
+          <button type="button" className="button button-secondary" disabled={busy} onClick={()=>confirmation.current.close()}>Cancel</button>
+          <button type="button" className="button" disabled={busy} onClick={remove}>{busy?'Deleting…':'Delete lab'}</button>
+        </div>
+      </div>
+    </dialog>
+  </>
+}
+
+function LabDialog({initial,admin,onClose,onSaved,onDeleted}) {
   const dialog = useRef(null)
   const [lab,setLab] = useState(initial)
   const [students,setStudents] = useState(admin?null:initial.members)
@@ -90,7 +130,7 @@ function LabDialog({initial,admin,onClose,onSaved}) {
   }
   const results = students && (membersOnly ? lab.members : students).filter(login=>login.toLowerCase().includes(filter.trim().replace(/^@/,'').toLowerCase()))
   return <dialog ref={dialog} className="access-dialog student-dialog lab-dialog" aria-labelledby="lab-title"
-    onCancel={e=>{if(saving)e.preventDefault()}} onClose={onClose}
+    onCancel={e=>{if(saving)e.preventDefault()}} onClose={e=>{if(e.target===dialog.current)onClose()}}
     onClick={e=>{if(e.target===dialog.current && !saving)dialog.current.close()}}>
     <div className="student-dialog-body">
       <button className="login-close" aria-label="Close" disabled={saving} onClick={()=>dialog.current.close()}><X/></button>
@@ -107,6 +147,7 @@ function LabDialog({initial,admin,onClose,onSaved}) {
               {themes.map(theme=><button key={theme} type="button" data-theme={theme} aria-pressed={lab.theme===theme}
                 disabled={saving} onClick={()=>setLab({...lab,theme})}>{theme}</button>)}
             </div>
+            {initial.id && !saving && <DeleteLab lab={initial} onDeleted={onDeleted}/>}
           </>}
         </div>
         <div className="lab-picker">
@@ -144,6 +185,7 @@ export default function Labs() {
   const {isAdmin} = useAuth()
   const [labs,setLabs] = useState(null)
   const [editing,setEditing] = useState(null)
+  const [notice,setNotice] = useState('')
   const [version,setVersion] = useState(0)
   useEffect(()=>{
     const controller = new AbortController()
@@ -157,6 +199,7 @@ export default function Labs() {
       <h1>Labs<span>.</span></h1>
       {isAdmin && <button className="button button-primary" onClick={()=>setEditing(blank)}><Plus size={18}/> Create lab</button>}
     </div>
+    {notice && <p role="status">{notice}</p>}
     {labs===null && <p role="status">Loading labs…</p>}
     {labs===false && <button className="button button-secondary" onClick={()=>{setLabs(null);setVersion(version+1)}}>Retry loading labs</button>}
     {labs && !labs.length && <div className="lab-empty" data-theme="orbit">
@@ -170,6 +213,11 @@ export default function Labs() {
       {labs.map(lab=><button key={lab.id} aria-haspopup="dialog" onClick={()=>setEditing(lab)}><Ticket lab={lab}/></button>)}
     </div>}
     {editing && <LabDialog initial={editing} admin={isAdmin} onClose={()=>setEditing(null)}
-      onSaved={()=>{setEditing(null);setVersion(version+1)}}/>}
+      onDeleted={()=>{
+        setLabs(current=>current.filter(item=>item.id!==editing.id))
+        setNotice(editing.name+' was deleted.')
+        setEditing(null)
+      }}
+      onSaved={()=>{setNotice('');setEditing(null);setVersion(version+1)}}/>}
   </div>
 }

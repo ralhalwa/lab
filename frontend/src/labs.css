@@ -87,3 +87,12 @@
   .lab-grid button:is(:hover,:focus-visible) .ticket-wrap {transform:perspective(850px) rotateY(-5deg) rotateZ(-1deg) translateY(-3px)}
   .lab-grid button:is(:hover,:focus-visible) .lab-ticket::after {transform:translateX(100%);transition:transform .85s ease}
 }
+
+.lab-remove {
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 0;
+  background:none;border:0;color:var(--danger);font-size:14px;
+}
+.lab-remove:hover {text-decoration:underline;text-underline-offset:4px}
+.labs .delete-dialog .ticket-wrap {margin:0 0 20px}
+.labs .delete-dialog .ticket-main strong {color:inherit}
+.labs > [role=status] {overflow-wrap:anywhere}

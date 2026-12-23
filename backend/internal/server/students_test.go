@@ -81,7 +81,7 @@ func TestStudentAccess(t *testing.T) {
 	registerSessionRoutes(mux, db, api)
 	call := func(action, key string, c *http.Cookie, want int) *http.Cookie {
 		body, _ := json.Marshal(map[string]any{"identifier": key, "panel": "level", "password": "test", "isAdmin": true})
-		if action == "save-lab" {
+		if action == "save-lab" || action == "delete-lab" {
 			body = []byte(key)
 		}
 		if action == "add-student" && strings.HasPrefix(key, "[") {
@@ -196,4 +196,24 @@ func TestStudentAccess(t *testing.T) {
 	call("add-student", second, admin, 201)
 	call("labs", "[]", call("login", "second", nil, 200), 200)
 	call("session", "", student, 401)
+
+	// Deleting a lab removes only its roster, even for an active student.
+	learner := call("login", "learner", nil, 200)
+	call("save-lab", create, admin, 204)
+	const remove = `{"id":2,"name":"Alpha","revision":1}`
+	call("delete-lab", remove, nil, 401)
+	call("delete-lab", remove, learner, 403)
+	call("delete-lab", `{}`, admin, 400)
+	call("delete-lab", `{"id":2,"name":"Alpha","revision":2}`, admin, 409)
+	call("delete-lab", `{"id":2,"name":"Other","revision":1}`, admin, 409)
+	call("labs", strings.Replace(initial, `"id":1`, `"id":2`, 1), learner, 200)
+	call("delete-lab", remove, admin, 204)
+	call("delete-lab", remove, admin, 409)
+	call("labs", "[]", learner, 200)
+	call("labs", `[{"id":1,"name":"Beta","theme":"pulse","revision":3,"members":[]}]`, admin, 200)
+	call("students", "", admin, 200)
+	var remaining int
+	if err := db.QueryRow("SELECT count(*) FROM lab_members WHERE lab_id=2").Scan(&remaining); err != nil || remaining != 0 {
+		t.Fatal("deleted lab retained members", err)
+	}
 }
