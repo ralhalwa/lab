@@ -113,6 +113,19 @@ func migrate(ctx context.Context, db *sql.DB) error {
           PRIMARY KEY(group_id, student_id)
         )`,
 		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (6)",
+		`CREATE TABLE IF NOT EXISTS lab_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          lab_id INTEGER NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+          organizer INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          starts INTEGER NOT NULL,
+          ends INTEGER NOT NULL,
+          location TEXT NOT NULL,
+          note TEXT NOT NULL,
+          revision INTEGER NOT NULL DEFAULT 1
+        )`,
+		"CREATE INDEX IF NOT EXISTS lab_events_lab ON lab_events(lab_id)",
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (7)",
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			return err

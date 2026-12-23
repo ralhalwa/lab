@@ -1,9 +1,10 @@
+import Calendar from './Calendar.jsx'
 import Labs, {Groups} from './Labs.jsx'
 import Portrait from './Portrait.jsx'
 import StudentAccess from './StudentAccess.jsx'
 import ProjectMap from './ProjectMap.jsx'
 import React, {useEffect, useState} from 'react'
-import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, Orbit, Layers3, UsersRound} from 'lucide-react'
+import {ArrowLeft, RotateCw, LogOut, LayoutDashboard, Orbit, Layers3, CalendarDays, UsersRound} from 'lucide-react'
 import {useAuth} from './auth.jsx'
 import {useSiteSettings} from './useSiteSettings.js'
 import Background from './Background.jsx'
@@ -123,6 +124,7 @@ const sections = [
   ['#labs', 'Labs', Orbit],
   ['#groups', 'Groups', Layers3, true],
   ['#users', 'Users', UsersRound, true],
+  ['#calendar', 'Calendar', CalendarDays],
 ]
 
 function WorkspaceNav({page,avatar,user}) {
@@ -205,7 +207,7 @@ function ProfileView({brand,page,student,roster}) {
       {page === '#app' && failed.includes('identity') && <p className="profile-warning" role="status">
         Couldn’t update your identity. Try Refresh again.
       </p>}
-      {!student && (page === '#labs' || page.startsWith('#labs/')) ? <Labs page={page}/> : page === '#groups' ? <Groups/> : page === '#users' ? <StudentAccess/> :
+      {page === '#calendar' ? <Calendar account={user.id ?? user.login} history={xp?.history}/> : !student && (page === '#labs' || page.startsWith('#labs/')) ? <Labs page={page}/> : page === '#groups' ? <Groups/> : page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
         <Portrait student={student} pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>

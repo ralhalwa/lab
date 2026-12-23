@@ -63,7 +63,7 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot, school *a
 				w.WriteHeader(502)
 				return
 			}
-		case "groups", "save-group", "delete-group", "lab-map", "lab-candidates", "lab-winner", "delete-student", "labs", "save-lab", "delete-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
+		case "lab-events", "save-lab-event", "delete-lab-event", "groups", "save-group", "delete-group", "lab-map", "lab-candidates", "lab-winner", "delete-student", "labs", "save-lab", "delete-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)
@@ -109,6 +109,10 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot, school *a
 		}
 		if action == "groups" || action == "save-group" || action == "delete-group" {
 			manageGroups(w, r, db, s, action)
+			return
+		}
+		if action == "lab-events" || action == "save-lab-event" || action == "delete-lab-event" {
+			labEvents(w, r, db, s, action)
 			return
 		}
 		if action == "labs" {

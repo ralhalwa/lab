@@ -101,7 +101,7 @@ function App() {
    window.addEventListener('hashchange', update)
    return () => window.removeEventListener('hashchange', update)
  }, [])
- if (active.startsWith('#users/') || active.startsWith('#labs/') || ['#app','#dashboard','#labs','#groups','#users'].includes(active)) return <ProtectedRoute><Profile page={active} brand={<Brand/>}/></ProtectedRoute>
+ if (active.startsWith('#users/') || active.startsWith('#labs/') || ['#app','#dashboard','#labs','#groups','#users','#calendar'].includes(active)) return <ProtectedRoute><Profile page={active} brand={<Brand/>}/></ProtectedRoute>
  return <Landing active={active}/>
 }
 

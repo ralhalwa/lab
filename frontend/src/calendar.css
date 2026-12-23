@@ -1,0 +1,171 @@
+@media(min-width:901px) and (max-width:1100px){
+  .workspace-nav:has(a[href="#groups"]){gap:15px}
+}
+@media(max-width:570px){
+  .workspace-nav:has(a[href="#groups"]){display:grid;grid-template-columns:repeat(3,1fr)}
+  .workspace-nav:has(a[href="#groups"]) a{height:35px}
+}
+@media(max-width:410px){.workspace-nav svg{display:none}}
+.calendar {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,29%);gap:3%;
+  margin:clamp(24px,5vh,64px) 0 56px;align-items:start;
+}
+.calendar button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:#ffffff06;border:1px solid #dbddff47;border-radius:12px;
+  font:700 14px var(--body);min-height:40px;padding:0 15px;
+  transition:background-color .18s,border-color .18s;
+}
+.calendar button:hover {border-color:var(--teal);background-color:#76fcd312}
+.calendar button.cal-primary {background:var(--gradient);color:#111222;border:0}
+.calendar button.cal-primary:hover {box-shadow:0 0 18px #80ffde33}
+.calendar button svg {width:18px;height:18px}
+.calendar-tools {display:flex;align-items:center;gap:10px;margin:0 0 28px}
+.calendar-tools h1 {
+  display:flex;align-items:center;text-transform:uppercase;white-space:nowrap;
+  margin-right:auto;font:400 clamp(35px,4vw,64px)/1.1 Anton,var(--display);letter-spacing:-.024em;
+}
+.calendar-tools h1::before {content:'';width:.31em;height:.95em;transform:skew(-17deg);background:linear-gradient(var(--teal),#e7baff);margin:0 .35em 0 .14em}
+.calendar-tools h1 span {color:var(--teal)}
+.calendar-tools button[aria-label] {width:40px;padding:0}
+.month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.month-grid > * {
+  border:1px solid #dedcff30;border-radius:11px;
+  background:linear-gradient(135deg,#fff1,#ced5ff05),#1014236e;
+}
+.month-grid b {text-align:center;text-transform:uppercase;font:700 14px var(--body);letter-spacing:.06em;padding:10px 0}
+.month-grid button {
+  position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  font:700 18px var(--body);padding:9px 8%;height:clamp(92px,11vh,116px);gap:9px;
+  background:linear-gradient(135deg,#fff1,#ced5ff05),#1014236e;border-color:#dedcff30;
+}
+.month-grid button[aria-pressed=true] {
+  border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal),0 0 17px #68ffe622;
+  background-color:#399c8936;
+}
+.month-grid [aria-current] span {color:var(--teal)}
+.month-grid small {
+  position:absolute;right:7%;top:9px;display:grid;place-items:center;
+  min-width:24px;height:24px;padding:0 4px;border-radius:99px;
+  background:#101427;color:white;font:700 12px var(--body);box-shadow:0 0 0 1px #ffffff30;
+}
+.event-dots {display:flex;gap:4px;width:100%;margin-top:auto;padding-bottom:2px}
+.event-dots i {flex:1;max-width:24px;height:7px;border-radius:99px;background:var(--teal)}
+.month-grid em {
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:700 clamp(11px, .92vw,14px) var(--body);color:#100f1b;border-radius:6px;padding:4px 6px;
+  background:linear-gradient(110deg,#bc9aff,#f3ceff);
+}
+.month-grid [data-color=mint] {background:linear-gradient(110deg,#76f7d6,#c9fff3)}
+.month-grid [data-color=blue] {background:linear-gradient(110deg,#90daff,#c6fcff)}
+.month-grid [data-color=pink] {background:linear-gradient(110deg,#fface2,#ffd6bc)}
+.calendar-detail {container-type:inline-size;scroll-margin-block:145px 20px}
+.ticket-slot {overflow:hidden;position:relative;border-radius:4px}
+.day-ticket {width:96%;margin:auto}
+.day-ticket header,.ticket-body {
+  mask:radial-gradient(circle at top left,transparent 4cqw,#000 4.3cqw) top left,
+       radial-gradient(circle at top right,transparent 4cqw,#000 4.3cqw) top right,
+       radial-gradient(circle at bottom left,transparent 4cqw,#000 4.3cqw) bottom left,
+       radial-gradient(circle at bottom right,transparent 4cqw,#000 4.3cqw) bottom right;
+  mask-size:51% 51%;mask-repeat:no-repeat;
+}
+.day-ticket header {
+  display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;
+  color:#100b1c;padding:0 10%;height:40cqw;
+  background:linear-gradient(125deg,#78ffe595,#e0d9ff90,#dc93ff80),url('./ticket-foil.svg') center/cover,linear-gradient(130deg,#7affdc,#fdf3e3 26%,#ada5ff 45%,#ffcefb 58%,#7beee2 76%,#dfa6ff);
+  border-bottom:2px dashed #25182b;
+}
+.day-ticket strong {font:400 34cqw/1 Anton,var(--display);transform:skew(-9deg);letter-spacing:-.04em}
+.day-ticket header svg {width:23cqw;fill:currentColor}
+.ticket-body {
+  min-height:clamp(380px,112cqw,490px);display:flex;flex-direction:column;position:relative;
+  background:linear-gradient(135deg,#27182ff5,#110e19 55%,#24152b);
+  box-shadow:inset 0 0 0 1px #efabff77,inset 0 0 55px #bd53ff16;
+  padding:9% 9% 8%;font:clamp(13px,4.1cqw,16px)/1.55 var(--mono);overflow-wrap:anywhere;
+}
+.ticket-body h2,.event-editor h2 {font:400 clamp(28px,10cqw,42px)/1.15 Anton,var(--display);letter-spacing:-.01em;text-transform:none;margin:0 0 6%}
+.ticket-body p,.ticket-people,.ticket-body footer,.ticket-body footer div {display:flex;align-items:center;gap:10px}
+.ticket-body p {margin-bottom:6px}
+.ticket-body svg {flex:none;width:1.25em;height:1.25em}
+.ticket-body em {display:block;margin:8% 0 0;color:#f2e7ff;white-space:pre-wrap}
+.ticket-people {margin:8% 0;gap:0}
+.ticket-people .student-avatar {width:15cqw;height:15cqw;background:#3a304d;outline:2px solid white;outline-offset:0;margin-right:-2cqw}
+.ticket-people small {margin-left:5cqw}
+.ticket-body footer {flex-wrap:wrap;margin:9% 0;justify-content:space-between}
+.ticket-body button {border-radius:10px;min-height:36px;font-size:13px}
+.ticket-body button[aria-label] {background:none;border:none;padding:4px;min-width:26px;color:var(--ice)}
+.ticket-body button[aria-label]:hover {color:var(--teal)}
+.ticket-body footer div {font-size:12px;gap:0}
+.ticket-bars {
+  margin-top:auto;height:13cqw;background:var(--gradient);
+  mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4px,#000 4px 5px,transparent 5px 8px,#000 8px 13px,transparent 13px 15px,#000 15px 18px,transparent 18px 22px,#000 22px 23px,transparent 23px 25px);
+}
+.event-editor {background:linear-gradient(145deg,#1d1b31,#10101d);color:white;border:1px solid var(--violet);border-radius:20px;padding:clamp(16px,4vw,26px);width:min(94%,520px);max-height:92dvh;color-scheme:dark}
+.event-editor::backdrop {background:#060518cc}
+.event-editor form {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;font-size:14px}
+.event-editor label {display:grid;gap:5px;color:#dcdbea}
+.event-editor input:focus {outline:1px solid var(--teal)}
+.event-editor h2 {font-size:32px;margin:0}
+.event-editor input:not([type=checkbox]) {display:block;width:100%;padding:10px;background:#090916;color:white;border:1px solid #ffffff52;border-radius:8px;font:inherit}
+.event-editor footer,.event-times {display:flex;justify-content:space-between;gap:12px}
+.event-times label {flex:1;min-width:0}
+.event-members {border-top:1px solid #ffffff20;padding-top:12px;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.event-members h3 {display:flex;align-items:center;justify-content:space-between;font:700 15px var(--body)}
+.event-members h3 span {font:12px var(--mono);color:var(--teal)}
+.event-avatars {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-height:186px;overflow:auto;scrollbar-color:#746d95 transparent}
+.event-avatars button {flex-direction:column;min-width:0;padding:8px 2px 6px;gap:8px;border-color:transparent;background:transparent}
+.event-avatars button:focus-visible {outline-offset:-2px}
+.event-avatars button[aria-pressed=true] {background:#77e9ce12;border-color:#77e9ce66;color:var(--teal)}
+.event-photo {position:relative}
+.event-photo .student-avatar {width:46px;height:46px;outline-color:#cbc1fa66}
+.event-avatars button:is(:hover,[aria-pressed=true]) .student-avatar {outline-color:var(--teal);box-shadow:0 0 14px #77e9ce30}
+.event-avatars .event-photo svg {position:absolute;bottom:-3px;right:-4px;background:var(--teal);border:2px solid #151522;color:#081518;border-radius:50%;padding:1px}
+.event-login {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11px var(--mono)}
+.event-avatars small {grid-column:1/-1}
+@media(max-width:460px){.event-avatars {grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.event-avatars {grid-template-columns:repeat(3,minmax(0,1fr))}}
+.event-editor small {color:var(--muted)}
+@media(max-width:1100px){
+  .calendar-tools {gap:6px}
+  .calendar-tools button {padding-inline:10px}
+  .calendar-tools h1 {font-size:3.2vw}
+}
+@media(max-width:900px){
+  .calendar {display:block}
+  .calendar-detail {max-width:335px;margin:26px auto 0}
+  .profile main.wrap:has(.calendar) {max-width:700px}
+  .calendar-tools h1 {font-size:36px}
+}
+@media(max-width:650px){
+  .calendar-tools {flex-wrap:wrap;margin-bottom:15px}
+  .calendar-tools h1 {width:100%;margin-bottom:10px}
+  .calendar-tools button:last-child {margin-left:auto}
+  .month-grid {gap:3px}
+  .month-grid b {font-size:10px}
+  .month-grid button {height:62px;font-size:14px;align-items:center;gap:6px;padding:8px 0}
+  .month-grid em {font-size:0;padding:0;width:9px;height:9px;border-radius:50%}
+  .month-grid small {position:static;min-width:18px;height:16px;font-size:10px}
+  .month-grid button:has(.event-dots) {gap:2px;padding:4px}
+  .event-dots {gap:2px}
+  .event-dots i {height:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .day-ticket header::after {
+    content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#fff7,transparent 70%);
+    animation:foil-glint .85s ease-out both;pointer-events:none;
+  }
+  @keyframes foil-glint {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+}
+@media(min-width:901px){
+  .calendar-detail {align-self:stretch}
+  .ticket-slot {height:100%}
+  .day-ticket {display:flex;flex-direction:column;min-height:min(100%,730px)}
+  .ticket-body {flex:1}
+  .ticket-body p {font-size:clamp(14px,4.6cqw,18px);margin-bottom:10px}
+  .ticket-body footer {margin-top:auto;padding-top:8%}
+}
+.month-grid em {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.event-editor select {width:100%;font:inherit;color:var(--teal);background:#10101d;border:1px solid #77e9ce66;border-radius:9px;padding:10px}
+.event-members .ticket-people {margin:4px;gap:6px}
+.event-members .ticket-people .student-avatar {width:36px;height:36px;margin:0;outline:1px solid var(--teal)}
+.ticket-lab {display:block;color:var(--teal);margin-bottom:10px;letter-spacing:.06em}

@@ -132,7 +132,7 @@ func deleteLab(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 	// Matching the saved ticket avoids deleting a lab changed since confirmation.
-	// SQLite cascades to lab_members only, leaving student access intact.
+	// SQLite removes lab records and meetings but preserves student access.
 	var deleted int64
 	err := db.QueryRowContext(r.Context(),
 		"DELETE FROM labs WHERE id=? AND revision=? AND name=? COLLATE BINARY RETURNING id",
