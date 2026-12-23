@@ -91,15 +91,15 @@
   border-color:transparent;background:none;color:var(--muted);font-size:13px;
 }
 .lab-entry .manage-lab:is(:hover,:focus-visible) {color:var(--accent);background:#ffffff0a;border-color:#ffffff26}
-.lab-back {margin-top:clamp(32px,5vh,64px)}
-.lab-back a {display:inline-flex;align-items:center;gap:8px}
+.lab-back {display:inline-flex;align-items:center;gap:8px;min-height:40px}
 .lab-space {margin-bottom:48px}
 .lab-space .profile-title {margin-top:20px}
 .lab-space h1 {min-width:0;overflow-wrap:anywhere}
 .lab-space h1 span {color:var(--accent)}
 .lab-space h1::before {background:linear-gradient(var(--accent),var(--ice))}
 .lab-tools,.lab-tabs,.lab-tabs a {display:flex;align-items:center}
-.lab-tools {justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.lab-tools {gap:clamp(20px,4vw,56px);margin-bottom:16px}
+.lab-tools .manage-lab {margin-left:auto}
 .lab-tabs {gap:clamp(18px,3vw,38px);border-bottom:1px solid #ffffff26}
 .lab-tabs a {gap:8px;position:relative;height:50px;font-weight:700;color:#b7bdcf}
 .lab-tabs a:is(:hover,[aria-current]) {color:white}

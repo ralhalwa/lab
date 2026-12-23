@@ -126,6 +126,21 @@ func migrate(ctx context.Context, db *sql.DB) error {
         )`,
 		"CREATE INDEX IF NOT EXISTS lab_events_lab ON lab_events(lab_id)",
 		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (7)",
+		`CREATE TABLE IF NOT EXISTS lab_posts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          lab_id INTEGER NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL,
+          author TEXT NOT NULL,
+          created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          title TEXT NOT NULL,
+          body TEXT NOT NULL,
+          due TEXT NOT NULL,
+          filename TEXT NOT NULL,
+          media TEXT NOT NULL,
+          content BLOB
+        )`,
+		"CREATE INDEX IF NOT EXISTS lab_posts_feed ON lab_posts(lab_id,id)",
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (8)",
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			return err

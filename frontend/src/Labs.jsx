@@ -1,7 +1,8 @@
+import LabStream from './LabStream.jsx'
 import React, {useEffect, useRef, useState} from 'react'
-import {ArrowDown, ArrowLeft, ArrowUpRight, Check, Plus, Search, SlidersHorizontal, Star, UsersRound, Trash2, X} from 'lucide-react'
+import {ArrowDown, ArrowLeft, ArrowUpRight, Check, Plus, Search, SlidersHorizontal, Radio, Star, UsersRound, Trash2, X} from 'lucide-react'
 import {useAuth} from './auth.jsx'
-import {StudentAvatar, StudentGrid} from './StudentAccess.jsx'
+import {StudentAvatar} from './StudentAccess.jsx'
 import {GroupCard, VinylIntro} from './Vinyl.jsx'
 import LabMap from './LabMap.jsx'
 import './labs.css'
@@ -249,35 +250,45 @@ function ManageLab({lab,onEdit}) {
   </button>
 }
 
-function LabSpace({lab,onEdit,showMembers}) {
-  const {isAdmin} = useAuth()
+function BackToLabs() {
+  return <a className="text-link lab-back" href="#labs"><ArrowLeft size={17}/> Back to labs</a>
+}
+
+function LabSpace({lab,onEdit,showMap}) {
+  const {isAdmin,user} = useAuth()
   const path = '#labs/'+lab.id
   const [search,setSearch] = useState('')
   const term = search.trim().replace(/^@/,'').toLowerCase()
   const members = lab.members.filter(login=>login.toLowerCase().includes(term))
   return <section className="lab-space" data-theme={lab.theme}>
-    <div className="profile-title">
-      <h1>{lab.name}<span>.</span></h1>
+    <div className="lab-tools">
+      <BackToLabs/>
+      <nav className="lab-tabs" aria-label="Lab sections">
+        <a href={path} aria-current={!showMap?'page':undefined}><Radio size={18}/>Stream</a>
+        <a href={path+'/map'} aria-current={showMap?'page':undefined}><Star size={17}/>Project map</a>
+      </nav>
       {isAdmin && <ManageLab lab={lab} onEdit={onEdit}/>}
     </div>
-    <div className="lab-tools">
-      <nav className="lab-tabs" aria-label="Lab sections">
-        <a href={path} aria-current={!showMembers?'page':undefined}><Star size={17}/>Project map</a>
-        <a href={path+'/members'} aria-current={showMembers?'page':undefined}>
-          <UsersRound size={17}/>Members <span>{lab.members.length}</span>
-        </a>
-      </nav>
-      {lab.members.length>0 && showMembers &&
-        <label className="directory-search">
-          <Search size={17}/>
+    <header className="lab-cover">
+      <div><small>THE LAB / REBOOT01</small><h1>{lab.name}<span>.</span></h1></div>
+      <div aria-hidden="true"><Cassette lab={lab} decorative/></div>
+    </header>
+    <div className="lab-workspace">
+      <aside className="lab-roster">
+        <h2><UsersRound size={18}/> Members <small>{lab.members.length}</small></h2>
+        {!!lab.members.length && <label className="directory-search">
+          <Search size={16}/>
           <input type="search" placeholder="Search members" aria-label="Search members"
             value={search} onChange={event=>setSearch(event.target.value)}/>
         </label>}
+        <div>{members.map(login=><a key={login} href={login===user.login?'#app':path+'/members/'+encodeURIComponent(login)}>
+          <StudentAvatar login={login}/><span>@{login}</span><ArrowUpRight size={15}/>
+        </a>)}</div>
+        {!members.length && <p role="status">{lab.members.length?'No matching members.':'No members yet.'}</p>}
+      </aside>
+      {showMap ? (lab.members.length ? <LabMap key={lab.revision} lab={lab}/> : <p>Add members to start the project map.</p>) :
+        <LabStream lab={lab} admin={isAdmin}/>}
     </div>
-    {!lab.members.length ? <p role="status">No members yet.</p> :
-      showMembers ? (members.length ? <StudentGrid profileBase={path+'/members/'} logins={members} label="Lab members"/> :
-        <p role="status">No matching members.</p>) :
-      <LabMap key={lab.revision} lab={lab}/>}
   </section>
 }
 
@@ -296,8 +307,8 @@ export default function Labs({page}) {
     return ()=>controller.abort()
   },[version])
   const inLab = page.startsWith('#labs/')
-  const showMembers = page.endsWith('/members')
-  const current = inLab && labs && labs.find(lab=>'#labs/'+lab.id+(showMembers?'/members':'')===page)
+  const showMap = page.endsWith('/map')
+  const current = inLab && labs && labs.find(lab=>'#labs/'+lab.id===page.replace(/\/(members|map)$/,''))
   const previousLab = useRef(null)
   useEffect(()=>{
     setEditing(null)
@@ -320,7 +331,8 @@ export default function Labs({page}) {
     }
   },[page,inLab])
   return <div className="student-access labs">
-    {inLab ? <div className="lab-back"><a className="text-link" href="#labs"><ArrowLeft size={17}/> Back to labs</a></div> : <>
+    {inLab && !current && <BackToLabs/>}
+    {!inLab && <>
     <LabsIntro directory={directory}/>
     <div className="profile-title lab-directory" ref={directory} tabIndex={-1}>
       <h2>Labs<span>.</span></h2>
@@ -330,7 +342,7 @@ export default function Labs({page}) {
     </>}
     {labs===null && <p role="status">Loading labs…</p>}
     {labs===false && <button className="button button-secondary" onClick={()=>{setLabs(null);setVersion(version+1)}}>Retry loading labs</button>}
-    {inLab && labs && (current ? <LabSpace key={current.id} lab={current} onEdit={setEditing} showMembers={showMembers}/> :
+    {inLab && labs && (current ? <LabSpace key={'lab-'+current.id} lab={current} onEdit={setEditing} showMap={showMap}/> :
       <p role="status">This lab is unavailable or you no longer have access.</p>)}
     {!inLab && labs && !labs.length && <div className="lab-empty" data-theme="orbit">
       <Cassette lab={{...blank,name:"The Lab"}}/>
@@ -345,7 +357,7 @@ export default function Labs({page}) {
         {isAdmin && <ManageLab lab={lab} onEdit={setEditing}/>}
       </div>)}
     </div>}
-    {isAdmin && editing && <RosterDialog key={editing.id || 'create'} initial={editing} onClose={()=>setEditing(null)}
+    {isAdmin && editing && <RosterDialog key={'edit-lab-'+(editing.id || 'create')} initial={editing} onClose={()=>setEditing(null)}
       onDeleted={()=>{
         setLabs(current=>current.filter(item=>item.id!==editing.id))
         setNotice(editing.name+' was deleted.')
