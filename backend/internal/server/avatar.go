@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"image"
 	_ "image/gif"
@@ -120,12 +121,11 @@ func readImage(body io.Reader) panelResponse {
 	return panelResponse{200, "image/" + format, data}
 }
 
-func (a *avatarService) fetch(ctx context.Context, s session, login string) panelResponse {
-	// For other profiles require both metadata visibility and storage access
-	// with the requester's own permissions before consulting the integration.
-	own := login == s.Login
+func (a *avatarService) fetch(ctx context.Context, s session, login string, expectedID int) panelResponse {
+	// Admin directory searches may include people outside the local roster.
+	// Those lookups still require the requesting admin's upstream permissions.
 	var permitted avatarRef
-	if !own {
+	if expectedID == 0 {
 		ref, status := a.api.lookupPhoto(ctx, s.Token, login)
 		if status != 200 {
 			return panelResponse{status: status}
@@ -155,7 +155,7 @@ func (a *avatarService) fetch(ctx context.Context, s session, login string) pane
 		if status != 200 {
 			return panelResponse{status: status}
 		}
-		if (own && ref.ID != s.ID) || (!own && ref != permitted) {
+		if (expectedID != 0 && ref.ID != expectedID) || (expectedID == 0 && ref != permitted) {
 			return panelResponse{status: 403}
 		}
 		res, status := a.api.storage(ctx, token, ref)
@@ -172,7 +172,7 @@ func (a *avatarService) fetch(ctx context.Context, s session, login string) pane
 	return panelResponse{status: 502}
 }
 
-func registerAvatars(mux *http.ServeMux, sessions *sync.Map, a *avatarService) {
+func registerAvatars(mux *http.ServeMux, sessions *sync.Map, a *avatarService, db *sql.DB) {
 	serve := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Vary", "Cookie")
@@ -212,7 +212,18 @@ func registerAvatars(mux *http.ServeMux, sessions *sync.Map, a *avatarService) {
 				return
 			}
 		}
-		load := func() panelResponse { return a.fetch(r.Context(), s, login) }
+		expectedID := 0
+		if login == s.Login {
+			expectedID = s.ID
+		} else if !s.Admin {
+			id, status := studentViewID(r.Context(), db, s, login)
+			if status != 200 {
+				w.WriteHeader(status)
+				return
+			}
+			expectedID = id
+		}
+		load := func() panelResponse { return a.fetch(r.Context(), s, login, expectedID) }
 		var out panelResponse
 		if login == s.Login {
 			out = p.read(load)
@@ -227,7 +238,9 @@ func registerAvatars(mux *http.ServeMux, sessions *sync.Map, a *avatarService) {
 			w.WriteHeader(out.status)
 			return
 		}
-		w.Header().Set("Cache-Control", "private, max-age=3600")
+		if s.Admin || login == s.Login {
+			w.Header().Set("Cache-Control", "private, max-age=3600")
+		}
 		w.Header().Set("Content-Type", out.mime)
 		w.Write(out.body)
 	}

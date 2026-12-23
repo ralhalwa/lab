@@ -13,12 +13,12 @@ import (
 
 func registerAuth(mux *http.ServeMux, db *sql.DB) {
 	api := reboot{&http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	registerSessionRoutes(mux, db, api)
+	registerSessionRoutes(mux, db, api, newAvatarService())
 }
-func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
+func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot, school *avatarService) {
 	var sessions sync.Map
 	var accessMu sync.Mutex // Serialize student session registration with access removal.
-	registerAvatars(mux, &sessions, newAvatarService())
+	registerAvatars(mux, &sessions, school, db)
 	mux.HandleFunc("POST /api/auth/{action}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		// Require a same-origin JS request, including when behind Vite's proxy.
@@ -128,11 +128,11 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot) {
 			return
 		}
 		if action == "student-profile" || action == "student-card" || action == "students" || action == "search-students" || action == "add-student" {
-			if !s.Admin {
+			if !s.Admin && action != "student-card" && action != "student-profile" {
 				w.WriteHeader(403)
 				return
 			}
-			api.manageStudents(w, r, db, s, action)
+			api.manageStudents(w, r, db, s, action, school)
 			return
 		}
 		if action != "login" && action != "session" {

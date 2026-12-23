@@ -275,7 +275,7 @@ function LabSpace({lab,onEdit,showMembers}) {
         </label>}
     </div>
     {!lab.members.length ? <p role="status">No members yet.</p> :
-      showMembers ? (members.length ? <StudentGrid logins={members} label="Lab members"/> :
+      showMembers ? (members.length ? <StudentGrid profileBase={path+'/members/'} logins={members} label="Lab members"/> :
         <p role="status">No matching members.</p>) :
       <LabMap key={lab.revision} lab={lab}/>}
   </section>

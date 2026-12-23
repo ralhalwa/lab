@@ -15,6 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"lab.local/backend/internal/database"
 )
 
 type imageTransport func(*http.Request) (*http.Response, error)
@@ -72,7 +74,12 @@ func TestAvatarProxy(t *testing.T) {
 	})}}
 	mux := http.NewServeMux()
 	var sessions sync.Map
-	registerAvatars(mux, &sessions, service)
+	db, err := database.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	registerAvatars(mux, &sessions, service, db)
 	get := func(path, key string, status int) {
 		t.Helper()
 		req := httptest.NewRequest("GET", path, nil)
@@ -85,7 +92,11 @@ func TestAvatarProxy(t *testing.T) {
 			t.Fatalf("%s expected %d got %d", path, status, w.Code)
 		}
 		if status == 200 {
-			if !bytes.Equal(original, w.Body.Bytes()) || w.Header().Get("Content-Type") != "image/png" || w.Header().Get("Cache-Control") != "private, max-age=3600" || w.Header().Get("Vary") != "Cookie" {
+			cache := "private, max-age=3600"
+			if key == "member" {
+				cache = "no-store"
+			}
+			if !bytes.Equal(original, w.Body.Bytes()) || w.Header().Get("Content-Type") != "image/png" || w.Header().Get("Cache-Control") != cache || w.Header().Get("Vary") != "Cookie" {
 				t.Fatal("invalid image response")
 			}
 		} else if w.Body.Len() != 0 {
@@ -93,7 +104,7 @@ func TestAvatarProxy(t *testing.T) {
 		}
 	}
 	add := func(key, login string, id int) {
-		s := session{ID: id, Token: key, Expires: time.Now().Unix() + 300, Cache: &profileCache{}}
+		s := session{Admin: key == "first", ID: id, Token: key, Expires: time.Now().Unix() + 300, Cache: &profileCache{}}
 		s.Cache.sync(time.Now(), false, func() (profile, error) { return profile{ID: id, Login: login}, nil })
 		sessions.Store(key, s)
 	}
@@ -109,6 +120,23 @@ func TestAvatarProxy(t *testing.T) {
 	get("/api/avatar?login=restricted", "first", 403)
 	get("/api/avatar?login=hidden", "first", 403)
 	get("/api/avatar?login=", "first", 400)
+	add("member", "self", 1)
+	before := calls
+	get("/api/avatar?login=peer", "member", 403)
+	if _, err = db.Exec(`INSERT INTO students(reboot_id,login,added_by) VALUES(1,'self',1),(2,'peer',1),(4,'restricted',1);
+ INSERT INTO labs(name,theme) VALUES('First','orbit');
+ INSERT INTO lab_members VALUES(1,1),(1,2)`); err != nil {
+		t.Fatal(err)
+	}
+	get("/api/avatar?login=restricted", "member", 403)
+	get("/api/avatar?login=peer", "member", 200)
+	if calls != before+2 {
+		t.Fatal("expected one integration lookup and one image request")
+	}
+	if _, err = db.Exec("DELETE FROM lab_members WHERE student_id=2"); err != nil {
+		t.Fatal(err)
+	}
+	get("/api/avatar?login=peer", "member", 403)
 	sessions.Delete("first")
 	get("/api/avatar/current", "first", 401)
 	add("second", "none", 3)

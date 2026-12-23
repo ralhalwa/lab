@@ -150,18 +150,20 @@ function WorkspaceNav({page,avatar,user}) {
 export default function Profile({brand,page}) {
   const {user,isAdmin} = useAuth()
   const viewing = page.startsWith('#users/')
+  const member = page.match(/^(#labs\/\d+\/members)\/([^/]+)$/)
   let student = ''
-  if (viewing) {
-    try { student = decodeURIComponent(page.slice(7)) } catch { student = '' }
+  if (viewing || member) {
+    try { student = decodeURIComponent(member ? member[2] : page.slice(7)) } catch { student = '' }
   }
   const restricted = (page === '#groups' || page === '#users' || viewing) && !isAdmin
   useEffect(()=>{if (restricted) location.replace('#app')},[restricted])
   if (restricted) return null
   if (viewing && !student) return <a href="#users">Back to students</a>
-  return <ProfileView key={JSON.stringify([user.id ?? user.login,student])} student={student} brand={brand} page={page}/>
+  if (member && !student) return <a href={member[1]}>Back to members</a>
+  return <ProfileView roster={member?.[1]} key={JSON.stringify([user.id ?? user.login,student])} student={student} brand={brand} page={page}/>
 }
 
-function ProfileView({brand,page,student}) {
+function ProfileView({brand,page,student,roster}) {
   const {user,refreshUser,logout,restoreError,nextSync} = useAuth()
   const settings = useSiteSettings()
   const {identity,details,level,xp,curriculum,avatar,pending,failed} = useProfile(user,student)
@@ -182,7 +184,7 @@ function ProfileView({brand,page,student}) {
   return <div className="site profile" style={{'--lab-background-cycle':settings.backgroundCycleSeconds+'s'}} data-background-motion={settings.backgroundMotionEnabled?'on':'off'}>
     <Background settings={settings}/>
     <header className="site-header wrap">{brand}
-      <WorkspaceNav page={student ? '#users' : page} avatar={student ? ownPhoto : avatar} user={user}/>
+      <WorkspaceNav page={roster || (student ? '#users' : page)} avatar={student ? ownPhoto : avatar} user={user}/>
       <button className="button button-secondary" disabled={busy} onClick={()=>run(logout)}>Log out <LogOut size={16}/></button>
     </header>
     {page === '#dashboard' ? <main aria-label="Dashboard">
@@ -190,7 +192,7 @@ function ProfileView({brand,page,student}) {
     </main> : <main className="wrap">
       {student && <div className="profile-title student-heading">
         <h1>Student <span>Profile.</span></h1>
-        <a className="text-link" href="#users"><ArrowLeft size={17}/> Back to students</a>
+        <a className="text-link" href={roster || "#users"}><ArrowLeft size={17}/> {roster ? "Back to members" : "Back to students"}</a>
       </div>}
       {student && !pending.includes('identity') && !identity && <p className="profile-warning" role="status">Couldn’t load this student’s identity.</p>}
       {page === '#app' && <div className="profile-title">
@@ -203,7 +205,7 @@ function ProfileView({brand,page,student}) {
       {page === '#app' && failed.includes('identity') && <p className="profile-warning" role="status">
         Couldn’t update your identity. Try Refresh again.
       </p>}
-      {page === '#labs' || page.startsWith('#labs/') ? <Labs page={page}/> : page === '#groups' ? <Groups/> : page === '#users' ? <StudentAccess/> :
+      {!student && (page === '#labs' || page.startsWith('#labs/')) ? <Labs page={page}/> : page === '#groups' ? <Groups/> : page === '#users' ? <StudentAccess/> :
         <div className="profile-layout" aria-busy={loading}>
         <Portrait student={student} pending={pending.includes('identity') && !identity} user={{...target,...identity?.user}} photo={avatar} gender={identity?.gender || details?.gender} cohort={identity?.cohort}/>
         <Activity details={details} pending={pending.includes('details')}>

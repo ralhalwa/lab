@@ -50,7 +50,7 @@ func nestedTokens(data json.RawMessage) map[string]json.RawMessage {
 	return fields
 }
 
-// This cache belongs only to the avatar integration, never to a student session.
+// This cache belongs only to the school integration, never to a student session.
 func (a *avatarService) getRebootAdminToken(ctx context.Context) (string, int) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

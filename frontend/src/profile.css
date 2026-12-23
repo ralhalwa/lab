@@ -29,16 +29,6 @@
   background:linear-gradient(105deg,#fff1c3,#b4faff 34%,var(--ink) 80%,#f5cffd);
   mask-image:linear-gradient(to left,black 3px,transparent 3px 5px,black 5px 8px,transparent 8px 10px,black 10px);
 }
-.poster-body {
-  --diameter:55cqw;
-  position:relative;isolation:isolate;overflow:hidden;
-  border-radius:18px;border:1px solid #ffffff32;
-  display:flex;flex-direction:column;align-items:flex-start;
-  background:radial-gradient(ellipse at 35% 22%,#73efd642,transparent 67%),linear-gradient(155deg,#222431de,#0c0c15eb);
-}
-.poster-body::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#fff1 4px);opacity:.45;pointer-events:none}
-.poster-tab {padding:7px 30px 7px 6cqw;background:var(--ink);color:#12131c;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 100%,0 100%);font:400 clamp(17px,5cqw,24px)/1.3 Anton,var(--display);text-transform:uppercase}
-
 .activity {align-self:center;container-type:inline-size;min-width:0}
 .activity section {padding:clamp(24px,5cqw,44px) 0}
 .activity section + section {border-top:1px solid #ffffff30}
@@ -200,38 +190,6 @@
 
 .student-access .profile-title {gap:16px;flex-wrap:wrap}
 .roster-search {margin-left:auto;width:min(32vw,380px);color-scheme:dark}
-.student-grid {
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));
-  gap:16px;margin:0 0 48px;padding:0;list-style:none;
-}
-.student-grid li {width:100%;max-width:390px;container-type:inline-size;--ink:var(--teal)}
-.student-pass {
-  display:grid;grid-template-columns:26cqw 1fr max(40px,11cqw);align-items:center;gap:5cqw;
-  padding-left:5cqw;min-height:37cqw;
-  background:radial-gradient(ellipse at 14% 18%,#64ffda33,transparent 58%),
-    radial-gradient(ellipse at 100% 100%,#ac71ff30,transparent 60%),#10121bee;
-}
-.student-pass::after {
-  content:'';position:absolute;inset:0;z-index:-1;
-  background:repeating-radial-gradient(ellipse at 0 110%,transparent 0 10px,#a6faef1a 11px,transparent 12px);
-  mask-image:linear-gradient(100deg,black,transparent 72%);
-}
-.student-pass .student-avatar {
-  width:26cqw;height:26cqw;outline:1px solid var(--ink);outline-offset:4px;
-  box-shadow:0 0 0 10px #71ffde0b,0 0 36px #63ffda26;
-  background:linear-gradient(145deg,#24454a,#131321);font:400 10cqw Anton,var(--display);color:var(--ice);
-}
-.pass-label {min-width:0;padding:5cqw 0}
-.pass-label .poster-tab {display:inline-block;padding:.75cqw 4cqw .75cqw 2cqw;font-size:max(13px,2.6cqw);clip-path:polygon(0 0,90% 0,100% 100%,0 100%)}
-.pass-label strong {display:block;margin-top:2cqw;font:400 6.4cqw/1.16 Anton,var(--display);overflow-wrap:anywhere}
-.pass-label strong span {color:var(--ink);margin-right:.08em}
-.pass-stub {
-  position:relative;align-self:stretch;display:flex;flex-direction:column;
-  border-left:1px dashed #dfd9ff52;background:#c3adff0d;color:#ded7ff;
-}
-.pass-stub span {margin:auto;writing-mode:vertical-rl;font:3cqw var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
-.pass-stub button {display:grid;place-items:center;padding:0;height:40px;background:none;color:inherit;border:0;border-top:1px solid #dfd9ff30}
-.pass-stub button:is(:hover,:focus-visible) {color:var(--danger);background:#ff9d9d18;outline-offset:-4px}
 .student-dialog.delete-dialog {width:min(92vw,460px)}
 .delete-dialog h2 {margin:0 0 18px}
 .delete-dialog h2 span,.delete-dialog [role=alert] {color:var(--danger)}
@@ -240,7 +198,6 @@
 .delete-actions .button {padding:0 8px;min-height:44px}
 .delete-actions .button:last-child {background:var(--danger);color:var(--bg)}
 .delete-actions .button:disabled {opacity:.65}
-.student-pass:has(a):hover {border-color:#77e9ce99;box-shadow:0 0 28px #77e9ce14}
 @media(max-width:840px){
   .roster-search {order:3;width:100%;margin-top:8px}
   .student-access .profile-title {margin-bottom:24px}
@@ -250,8 +207,6 @@
   .student-access .profile-title h1 {font-size:8vw}
 }
 
-.pass-photo {padding:0;background:none;border:0;border-radius:50%;cursor:pointer}
-.pass-photo:is(:hover,:focus-visible) .student-avatar {outline-color:white;box-shadow:0 0 26px #77e9ce66}
 .student-identity {
   margin:auto;width:min(90vw,404px);max-height:92dvh;padding:0;
   background:transparent;color:var(--text);border:0;
@@ -272,9 +227,6 @@
 @keyframes identity-dim {from {opacity:0} to {opacity:1}}
 @keyframes identity-glint {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
 
-.student-pass .pass-photo {position:relative;z-index:1}
-.student-pass a.pass-label::after {content:'';position:absolute;inset:0}
-.student-pass:focus-within {border-color:var(--teal)}
 .identity-link {display:block;position:relative;color:inherit}
 .identity-link > span {
   display:flex;justify-content:center;align-items:center;gap:5px;

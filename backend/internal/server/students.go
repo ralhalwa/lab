@@ -23,7 +23,7 @@ func searchPattern(key string) string {
 	return "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(key) + "%"
 }
 
-func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, action string) {
+func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, action string, school *avatarService) {
 	ctx := r.Context()
 	if action != "students" {
 		var input struct {
@@ -38,12 +38,26 @@ func (api reboot) manageStudents(w http.ResponseWriter, r *http.Request, db *sql
 			w.WriteHeader(400)
 			return
 		}
-		if action == "student-profile" {
-			api.studentProfile(w, r, db, s, input.Identifier, input.Panel)
-			return
-		}
-		if action == "student-card" {
-			api.studentCard(w, r, db, s, input.Identifier)
+		if action == "student-profile" || action == "student-card" {
+			id, status := studentViewID(ctx, db, s, input.Identifier)
+			if status != 200 {
+				w.WriteHeader(status)
+				return
+			}
+			// Use a request-local token only for the two read-only views.
+			if !s.Admin {
+				token, code := school.getRebootAdminToken(ctx)
+				if code != 200 {
+					w.WriteHeader(code)
+					return
+				}
+				s.Token = token
+			}
+			if action == "student-card" {
+				api.studentCard(w, r, id, s.Token, input.Identifier)
+			} else {
+				api.studentProfile(w, r, id, s, input.Identifier, input.Panel)
+			}
 			return
 		}
 		query := searchStudents
@@ -160,17 +174,26 @@ const studentCardQuery = `query StudentCard($login:String!){
  user(where:{login:{_eq:$login}},limit:1){id login firstName lastName attrs}
 ` + cohortFields + `}`
 
-func (api reboot) studentCard(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, login string) {
+// Check current membership before every read, even when a panel is cached.
+func studentViewID(ctx context.Context, db *sql.DB, viewer session, login string) (int, int) {
 	var id int
-	err := db.QueryRowContext(r.Context(), "SELECT reboot_id FROM students WHERE login = ?", login).Scan(&id)
+	err := db.QueryRowContext(ctx, `SELECT s.reboot_id FROM students s WHERE s.login=? AND
+ (? OR (s.reboot_id<>? AND EXISTS (
+ SELECT 1 FROM lab_members mine JOIN lab_members peer ON mine.lab_id=peer.lab_id
+ WHERE mine.student_id=? AND peer.student_id=s.reboot_id)))`, login, viewer.Admin, viewer.ID, viewer.ID).Scan(&id)
 	if err == sql.ErrNoRows {
-		w.WriteHeader(404)
-		return
+		if viewer.Admin {
+			return 0, 404
+		}
+		return 0, 403
 	}
 	if err != nil {
-		w.WriteHeader(503)
-		return
+		return 0, 503
 	}
+	return id, 200
+}
+
+func (api reboot) studentCard(w http.ResponseWriter, r *http.Request, id int, token, login string) {
 	var data struct {
 		User []struct {
 			ID                         int
@@ -179,7 +202,7 @@ func (api reboot) studentCard(w http.ResponseWriter, r *http.Request, db *sql.DB
 		}
 		MyModuleEvents, AllModuleCohortEvents []moduleEvent
 	}
-	err = api.graphqlRequest(r.Context(), s.Token, studentCardQuery, map[string]any{"login": login}, &data)
+	err := api.graphqlRequest(r.Context(), token, studentCardQuery, map[string]any{"login": login}, &data)
 	if err == invalidToken {
 		w.WriteHeader(401)
 		return
@@ -200,7 +223,7 @@ func (api reboot) studentCard(w http.ResponseWriter, r *http.Request, db *sql.DB
 	})
 }
 
-// Keep just the last viewed student per admin session, separate from the admin's panels.
+// Keep just the last viewed student per viewer session, separate from their own panels.
 type studentView struct {
 	id     int
 	login  string
@@ -208,24 +231,13 @@ type studentView struct {
 	recent recentDetails
 }
 
-func (api reboot) studentProfile(w http.ResponseWriter, r *http.Request, db *sql.DB, s session, login, part string) {
+func (api reboot) studentProfile(w http.ResponseWriter, r *http.Request, id int, s session, login, part string) {
 	switch part {
 	case "joined", "details", "curriculum", "level", "xp":
 	default:
 		w.WriteHeader(400)
 		return
 	}
-	var id int
-	err := db.QueryRowContext(r.Context(), "SELECT reboot_id FROM students WHERE login = ?", login).Scan(&id)
-	if err == sql.ErrNoRows {
-		w.WriteHeader(404)
-		return
-	}
-	if err != nil {
-		w.WriteHeader(503)
-		return
-	}
-
 	s.Cache.mu.Lock()
 	view := s.Cache.student
 	if view == nil || view.id != id || view.login != login {

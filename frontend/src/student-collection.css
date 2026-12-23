@@ -7,6 +7,8 @@
   list-style:none;margin:0 0 48px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
   gap:20px;
 }
+.lab-space .photo-grid {min-height:0}
+.photo-grid > li > a {display:block}
 .photo-grid > li {width:100%;max-width:176px;min-width:0;justify-self:center}
 .photo-tools {display:flex;align-items:center;justify-content:space-between;margin-top:6%;color:var(--ice)}
 .photo-tools button,.photo-tools a {background:transparent;border:none}
@@ -95,6 +97,6 @@
     @keyframes photo-exit {to {transform:scale(.86);opacity:0}}
   }
   .photo-grid .print-paper {transition:transform .32s cubic-bezier(.2,.78,.25,1)}
-  .photo-grid .instant-print:is(:hover,:focus-visible) .print-paper {transform:translateY(-5%) rotate(-2deg)}
-  .photo-grid .instant-print:active .print-paper {transform:scale(.98)}
+  .photo-grid :is(button.instant-print, a):is(:hover,:focus-visible) .print-paper {transform:translateY(-5%) rotate(-2deg)}
+  .photo-grid :is(button.instant-print, a):active .print-paper {transform:scale(.98)}
 }

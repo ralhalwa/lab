@@ -40,7 +40,7 @@ function Match({student,onClick,remove,disabled,label}) {
   </button>
 }
 
-function StudentCard({login,origin,onClose}) {
+function StudentCard({login,origin,onClose,profileBase='#users/'}) {
   const dialog = useRef(null)
   const [photo,setPhoto] = useState(()=>getCachedRebootAvatar(login))
   const [card,setCard] = useState(null)
@@ -82,7 +82,7 @@ function StudentCard({login,origin,onClose}) {
     onClose={onClose} onClick={e=>{if (e.target===dialog.current) dialog.current.close()}}>
     <div>
       <button className="login-close" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button>
-      <a className="identity-link" href={'#users/'+encodeURIComponent(login)}>
+      <a className="identity-link" href={profileBase+encodeURIComponent(login)}>
       <Portrait user={{login,firstName:card?.firstName,lastName:card?.lastName}}
         photo={photo} gender={card?.gender} cohort={card?.cohort} pending={card===null}/>
       <span>View profile <ArrowUpRight size={17}/></span>
@@ -267,35 +267,12 @@ export default function StudentAccess() {
   </div>
 }
 
-export function StudentGrid({logins,label}) {
-  const {user,isAdmin} = useAuth()
+export function StudentGrid({logins,label,profileBase}) {
+  const {user} = useAuth()
   const [activeCard,setActiveCard] = useState(null)
   return <>
-    {activeCard && <StudentCard {...activeCard} onClose={()=>setActiveCard(null)}/>}
-    <ul className="student-grid" aria-label={label}>
-      {logins.map(login=>{
-        const own = login===user.login
-        const href = own ? '#app' : isAdmin ? '#users/'+encodeURIComponent(login) : null
-        const avatar = <StudentAvatar login={login}/>
-        const caption = <>
-          <span className="poster-tab">{own ? 'You' : 'Student'}</span>
-          <strong><span>@</span>{login}</strong>
-        </>
-        return <li key={login}>
-          <div className="poster-body student-pass">
-            {isAdmin && !own ?
-              <button className="pass-photo" aria-haspopup="dialog" aria-label={'View identity of @'+login}
-                onClick={event=>setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})}>
-                {avatar}
-              </button> : avatar}
-            {href ? <a className="pass-label" href={href} aria-label={'Open profile of @'+login}>{caption}</a>
-              : <div className="pass-label">{caption}</div>}
-            <div className="pass-stub">
-              <span aria-hidden="true">Reboot01</span>
-            </div>
-          </div>
-        </li>
-      })}
-    </ul>
+    {activeCard && <StudentCard {...activeCard} profileBase={profileBase} onClose={()=>setActiveCard(null)}/>}
+    <PhotoGrid logins={logins} label={label} ownLogin={user.login} profileBase={profileBase}
+      openCard={(login,event)=>setActiveCard({login,origin:event.currentTarget.getBoundingClientRect()})}/>
   </>
 }

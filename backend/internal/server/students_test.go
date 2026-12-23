@@ -15,6 +15,7 @@ import (
 
 func TestStudentAccess(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
+	checkingPeer := false
 	api := reboot{&http.Client{Transport: imageTransport(func(r *http.Request) (*http.Response, error) {
 		if r.URL.Path == "/api/auth/signin" {
 			login, _, _ := r.BasicAuth()
@@ -28,6 +29,9 @@ func TestStudentAccess(t *testing.T) {
 			b, _ := json.Marshal(map[string]any{"exp": time.Now().Unix() + 300, "https://hasura.io/jwt/claims": map[string]any{"x-hasura-default-role": role, "x-hasura-user-id": id}})
 			enc := base64.RawURLEncoding.EncodeToString
 			return upstream(200, enc([]byte(`{"alg":"RS256"}`))+"."+enc(b)+"."+enc([]byte("test")))
+		}
+		if checkingPeer && r.Header.Get("Authorization") != "Bearer school-test" {
+			t.Fatal("peer access did not use school integration")
 		}
 		var q struct {
 			Query     string
@@ -78,7 +82,7 @@ func TestStudentAccess(t *testing.T) {
 		}
 	}()
 	mux := http.NewServeMux()
-	registerSessionRoutes(mux, db, api)
+	registerSessionRoutes(mux, db, api, &avatarService{api: api, token: "school-test", until: time.Now().Add(time.Minute)})
 	call := func(action, key string, c *http.Cookie, want int) *http.Cookie {
 		body, _ := json.Marshal(map[string]any{"identifier": key, "panel": "level", "password": "test", "isAdmin": true})
 		if action == "save-lab" || action == "delete-lab" {
@@ -161,6 +165,22 @@ func TestStudentAccess(t *testing.T) {
 	call("save-lab", create, admin, 204)
 	call("save-lab", create, admin, 409)
 	call("labs", initial, student, 200)
+	peer := call("login", "second", nil, 200)
+	checkingPeer = true
+	call("student-card", "learner", peer, 403)
+	call("student-profile", "learner", peer, 403)
+	if _, err = db.Exec("INSERT INTO lab_members(lab_id,student_id) VALUES(1,3)"); err != nil {
+		t.Fatal(err)
+	}
+	call("student-card", "learner", peer, 200)
+	call("student-profile", "learner", peer, 200)
+	call("students", "", peer, 403)
+	if _, err = db.Exec("DELETE FROM lab_members WHERE lab_id=1 AND student_id=3"); err != nil {
+		t.Fatal(err)
+	}
+	call("student-card", "learner", peer, 403)
+	call("student-profile", "learner", peer, 403)
+	checkingPeer = false
 	call("save-lab", strings.Replace(edit, "second", "missing", 1), admin, 400)
 	call("labs", initial, admin, 200)
 	call("save-lab", edit, admin, 204)
@@ -173,7 +193,7 @@ func TestStudentAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux = http.NewServeMux()
-	registerSessionRoutes(mux, db, api)
+	registerSessionRoutes(mux, db, api, &avatarService{api: api, token: "school-test", until: time.Now().Add(time.Minute)})
 	call("labs", final, call("login", "second", nil, 200), 200)
 	call("login", "learner", nil, 200)
 
