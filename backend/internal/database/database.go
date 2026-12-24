@@ -157,6 +157,14 @@ func migrate(ctx context.Context, db *sql.DB) error {
           CHECK(body<>'' OR length(content)>0 AND content IS NOT NULL)
         )`,
 		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (9)",
+		`CREATE TABLE IF NOT EXISTS post_images (
+          post_id INTEGER NOT NULL REFERENCES lab_posts(id) ON DELETE CASCADE,
+          position INTEGER NOT NULL,
+          media TEXT NOT NULL,
+          content BLOB NOT NULL,
+          PRIMARY KEY(post_id,position)
+        )`,
+		"INSERT OR IGNORE INTO schema_migrations (version) VALUES (10)",
 	} {
 		if _, err := tx.ExecContext(ctx, stmt); err != nil {
 			return err

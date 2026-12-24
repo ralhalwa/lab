@@ -1,3 +1,4 @@
+import tapeStrip from './tape-strip.png'
 import Calendar from './Calendar.jsx'
 import TaskWork from './TaskWork.jsx'
 import LabStream,{useLabData} from './LabStream.jsx'
@@ -256,6 +257,109 @@ function BackToLabs() {
   return <a className="text-link lab-back" href="#labs"><ArrowLeft size={17}/> Back to labs</a>
 }
 
+function ShellDepth(){
+  return <svg className="shell-depth" viewBox="0 0 1200 282">
+    <defs>
+      <linearGradient id="shell-wall" x1="0" y1="0" x2=".2" y2="1">
+        <stop stopColor="#fff"/><stop offset=".06" stopColor="currentColor"/>
+        <stop offset=".2" stopColor="#491d4d"/><stop offset=".32" stopColor="currentColor"/>
+        <stop offset=".35" stopColor="#39103b"/><stop offset=".76" stopColor="#8c407e"/>
+        <stop offset=".88" stopColor="currentColor"/><stop offset="1" stopColor="#370d38"/>
+      </linearGradient>
+      <linearGradient id="shell-floor" x1="0" y1="0" x2="0" y2="1">
+        <stop stopColor="currentColor"/><stop offset=".48" stopColor="#140920"/>
+        <stop offset=".94" stopColor="#3b162f"/><stop offset="1" stopColor="currentColor"/>
+      </linearGradient>
+      <radialGradient id="tape-glow">
+        <stop stopColor="currentColor" stopOpacity=".52"/><stop offset=".48" stopColor="currentColor" stopOpacity=".12"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="983" cy="259" rx="210" ry="23" fill="url(#tape-glow)" opacity=".32"/>
+    <ellipse cx="1108" cy="256" rx="49" ry="25" fill="url(#tape-glow)" opacity=".64"/>
+    <ellipse cx="844" cy="262" rx="40" ry="18" fill="url(#tape-glow)" opacity=".53"/>
+    <ellipse cx="975" cy="249" rx="155" ry="6" fill="#070610" opacity=".82"/>
+    <g stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
+      <path fill="url(#shell-floor)" d="M811 230L1125 218L1137 239Q1134 245 1124 245L831 250Q818 250 811 230Z"/>
+      <path fill="url(#shell-wall)" d="M1136 11L1153 25Q1162 33 1160 46L1141 227Q1140 242 1125 245L1110 225Z"/>
+      <path fill="none" d="M1144 20Q1156 30 1154 44L1135 225Q1133 239 1122 240L826 246"/>
+      <path fill="none" stroke="#ffe4ff" opacity=".76" d="M1144 50l15 15M1132 164l14 12M1127 214l14 12M823 236l12 12M859 234l12 13M1057 229l15 16M1106 228l16 16"/>
+      <path fill="#060411" d="M879 235l10 13 53-1-10-13zm80-2 12 13 76-1-14-13z"/>
+    </g>
+    <ellipse cx="855" cy="49" rx="86" ry="44" fill="url(#tape-glow)"/>
+    <ellipse cx="1133" cy="26" rx="66" ry="42" fill="url(#tape-glow)"/>
+  </svg>
+}
+
+function LabCover({lab}){
+  const shine = useRef(null)
+  function illuminate(event) {
+    if(event.pointerType==='touch') return
+    const matrix = shine.current.parentNode.getScreenCTM()
+    if (!matrix) return
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    shine.current.style.transform = 'translateX('+point.x+'px)'
+  }
+  return <header className="lab-cover" onPointerMove={illuminate}>
+    <div className="cover-title">
+      <small>THE LAB &nbsp; / &nbsp; REBOOT01</small>
+      <h1 data-wide={lab.name.length>5}>{lab.name}<span>.</span></h1>
+      <a href={'#labs/'+lab.id+'/members'}>
+        {lab.members.length} {lab.members.length===1?'member':'members'} <ArrowUpRight size={17}/>
+      </a>
+    </div>
+    <div className="tape-scene" data-shell={lab.theme} aria-hidden="true">
+      <ShellDepth/>
+      <div className="cover-tape"><Cassette lab={lab} decorative/></div>
+      <svg className="loose-tape" viewBox="0 0 1200 282">
+        <defs>
+          <linearGradient id="ribbon-light">
+            <stop stopColor="#fff" stopOpacity="0"/><stop offset=".5" stopColor="#fff"/>
+            <stop offset="1" stopColor="#fff" stopOpacity="0"/>
+          </linearGradient>
+          {/* Trace the foil in texture coordinates, keeping the loop open. */}
+          <clipPath id="tape-shape">
+            <path clipRule="evenodd" d="
+              M3 131 C66 158 103 137 135 118
+              C210 75 270 131 398 133
+              Q393 128 391 115
+              C374 65 466 -7 522 6
+              C584 20 605 123 433 141
+              C553 166 608 122 694 133
+              C756 147 769 94 815 98
+              C799 100 798 134 750 139
+              C658 142 605 177 422 143
+              Q416 143 410 142
+              C279 149 207 96 154 114
+              C116 129 97 166 3 131 Z
+              M394 115 C397 66 508 -3 551 30
+              C571 68 515 122 412 132
+              Q395 130 394 115 Z"/>
+          </clipPath>
+          {['#ef7edd','#74ffdc','#a1ddff'].map((color,i)=>
+            <radialGradient key={color} id={'tape-reflection-'+i}>
+              <stop stopColor={color} stopOpacity=".2"/>
+              <stop offset="1" stopColor={color} stopOpacity="0"/>
+            </radialGradient>)}
+        </defs>
+        <path fill="#100918" d="M938 225Q936 215 953 215H970L969 225Z"/>
+        <g className="tape-unwind">
+          <g transform="translate(65 118) scale(1.105 1.02)">
+            <ellipse cx="276" cy="146" rx="58" ry="13" fill="url(#tape-reflection-0)"/>
+            <ellipse cx="550" cy="157" rx="50" ry="11" fill="url(#tape-reflection-1)"/>
+            <ellipse cx="661" cy="149" rx="40" ry="12" fill="url(#tape-reflection-2)"/>
+            <g clipPath="url(#tape-shape)">
+              <image href={tapeStrip} width="820" height="164"/>
+              <rect ref={shine} x="-70" width="140" height="164" fill="url(#ribbon-light)"/>
+            </g>
+          </g>
+        </g>
+        {[[349,61,.72],[409,180,.4],[740,160,.7],[784,57,.36]].map(([x,y,k])=>
+          <path className="tape-star" key={x} transform={'translate('+x+' '+y+') scale('+k+')'} fill="white" d="M0 -18Q1 -1 15 0Q1 1 0 18Q-1 1 -15 0Q-1 -1 0 -18"/>)}
+      </svg>
+    </div>
+  </header>
+}
+
 function LabSpace({lab,onEdit,page}) {
   const {isAdmin} = useAuth()
   const path = '#labs/'+lab.id
@@ -285,10 +389,7 @@ function LabSpace({lab,onEdit,page}) {
       </nav>
       {isAdmin && <ManageLab lab={lab} onEdit={onEdit}/>}
     </div>
-    <header className="lab-cover">
-      <div><small>THE LAB / REBOOT01</small><h1>{lab.name}<span>.</span></h1></div>
-      <div aria-hidden="true"><Cassette lab={lab} decorative/></div>
-    </header>
+    <LabCover lab={lab}/>
     <div className="lab-workspace">
       {roster ? <section aria-label="Lab members">
         <div className="stream-tools">

@@ -76,12 +76,13 @@ export default function TaskWork({lab,task,admin,onChange}){
   const rows=work.data?.filter(item=>!admin || Boolean(item.reviewed)===reviewed)
   const refresh=()=>{work.reload();onChange()}
   const error=posts.error || work.error
-  return <section className="lab-stream" aria-label={task?'Task details':'Review submissions'}>
+  return <section className="lab-stream task-space" aria-label={task?'Task details':'Review submissions'}>
     {task && <a className="text-link task-back" href={'#labs/'+lab}><ArrowLeft size={16}/>Back to stream</a>}
     {error ? <p role="alert">{error} <button className="button button-secondary" onClick={()=>{posts.reload();refresh()}}>Retry</button></p> :
       !rows || (task && !posts.data) ? <p role="status">Loading submissions…</p> :
-      task && !post ? <p role="status">This task is no longer available.</p> : <>
+      task && !post ? <p role="status">This task is no longer available.</p> : <div className={post?'task-columns':undefined}>
         {post && <Post lab={lab} post={post} detail/>}
+        <div className="work-panel">
         {admin && <div className="stream-tools">
           <h2>Submissions</h2>
           <div className="post-types">{[false,true].map(done=>
@@ -93,6 +94,7 @@ export default function TaskWork({lab,task,admin,onChange}){
         {!rows.length && (admin ? <div className="stream-empty" role="status"><CheckCheck size={30}/>
           <h3>{reviewed?'No reviewed submissions yet':'No submissions waiting for review'}</h3></div> :
           <div className="stream-post"><WorkForm lab={lab} task={task} onSaved={refresh}/></div>)}
-      </>}
+        </div>
+      </div>}
   </section>
 }

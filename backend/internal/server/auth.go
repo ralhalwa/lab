@@ -63,7 +63,7 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot, school *a
 				w.WriteHeader(502)
 				return
 			}
-		case "submit-task", "submissions", "submission-file", "review-submission", "review-count", "lab-posts", "publish-post", "post-file", "delete-post", "lab-events", "save-lab-event", "delete-lab-event", "groups", "save-group", "delete-group", "lab-map", "lab-candidates", "lab-winner", "delete-student", "labs", "save-lab", "delete-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
+		case "submit-task", "submissions", "submission-file", "review-submission", "review-count", "lab-posts", "publish-post", "post-file", "post-image", "delete-post", "lab-events", "save-lab-event", "delete-lab-event", "groups", "save-group", "delete-group", "lab-map", "lab-candidates", "lab-winner", "delete-student", "labs", "save-lab", "delete-lab", "student-profile", "student-card", "students", "search-students", "add-student", "session", "joined", "identity", "details", "curriculum", "level", "xp":
 			if previous != nil {
 				if value, ok := sessions.Load(previous.Value); ok {
 					s = value.(session)
@@ -112,7 +112,7 @@ func registerSessionRoutes(mux *http.ServeMux, db *sql.DB, api reboot, school *a
 			return
 		}
 		switch action {
-		case "submit-task", "submissions", "submission-file", "review-submission", "review-count", "lab-posts", "publish-post", "post-file", "delete-post":
+		case "submit-task", "submissions", "submission-file", "review-submission", "review-count", "lab-posts", "publish-post", "post-file", "post-image", "delete-post":
 			labPosts(w, r, db, s, action)
 			return
 		}
